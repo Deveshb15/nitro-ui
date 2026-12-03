@@ -90,6 +90,8 @@ private constructor(
   }
 
   override fun focus(): Boolean {
+    // A covered stack screen stays attached but hidden, and Android still lets its views take focus.
+    if (editor.isAttachedToWindow && !editor.isShown) return false
     val focused = editor.requestFocus()
     if (focused) {
       val keyboard = editor.context.getSystemService(InputMethodManager::class.java)
