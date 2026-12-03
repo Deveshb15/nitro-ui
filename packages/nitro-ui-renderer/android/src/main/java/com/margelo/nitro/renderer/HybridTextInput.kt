@@ -49,7 +49,8 @@ private constructor(
           hasBeenAttached = true
           if (!focusesOnAttach) return
           focusesOnAttach = false
-          requestFocus()
+          // Like focus(), skip an input that arrives on a hidden screen or tab.
+          if (editor.isShown) requestFocus()
         }
 
         override fun onViewDetachedFromWindow(view: View) {}
