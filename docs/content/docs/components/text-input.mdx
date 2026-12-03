@@ -61,6 +61,7 @@ The decision runs synchronously. The keyboard can finish composing a character b
 | Prop | Type | Use |
 | --- | --- | --- |
 | `defaultValue` | `string` | Set the initial text. Defaults to an empty string. |
+| `autoFocus` | `boolean` | Focus the field and show the keyboard when it mounts. Waits until the field is in a window, so it works on a screen that is still being pushed. Defaults to `false`. |
 | `placeholder` | `string` | Hint shown while the field is empty. |
 | `multiline` | `boolean` | Allow line breaks and vertical scrolling. Defaults to `false`. Changing modes requires a new React key. |
 | `onBeforeTextChange` | `(edit: TextInputEdit) => string` | Return the accepted text synchronously. Composing keyboards call this when an edit is confirmed. |

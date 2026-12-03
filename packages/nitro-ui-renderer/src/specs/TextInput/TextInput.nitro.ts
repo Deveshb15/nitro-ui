@@ -39,9 +39,12 @@ export declare class TextInput extends View {
    * A thrown error rejects the edit and is reported through the UI error handler.
    */
   setOnBeforeTextChange(callback: ((edit: TextInputEdit) => string) | undefined): void
-  /** Requests focus. Returns false when the input cannot become first responder. */
+  /**
+   * Requests focus and shows the keyboard. Returns false when the input cannot become first responder.
+   * Before the input is in a window, the request waits until it is and returns true.
+   */
   focus(): boolean
-  /** Ends editing. Returns whether the input is no longer first responder. */
+  /** Ends editing and cancels a focus request that is waiting for a window. Returns whether the input is no longer first responder. */
   blur(): boolean
   /** Observes native text or marked-text changes. Remove the subscription when observation ends. */
   addOnTextChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription

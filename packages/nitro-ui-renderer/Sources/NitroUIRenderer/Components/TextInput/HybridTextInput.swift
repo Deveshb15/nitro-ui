@@ -16,6 +16,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
   private var compositionStartText: String?
   private var beforeTextChange: (any Callback<TextInputEdit, String>)?
   private var isApplyingText = false
+  private var focusesInWindow = false
   private var lastChange: TextInputChange
   private var listeners: [UUID: any Callback<TextInputChange, Void>] = [:]
   private var layoutListeners: [UUID: any Callback<(), Void>] = [:]
@@ -33,6 +34,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
       return self?.shouldChangeText(in: range, replacement: replacement) ?? true
     }
     view.observeChanges { [weak self] in self?.didChange() }
+    view.onMoveToWindow = { [weak self] in self?.didMoveToWindow() }
   }
 
   var text: String {
@@ -147,10 +149,22 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
 
   func focus() throws -> Bool {
     KeyboardDismissal.shared.restoreInput(for: view)
+    // becomeFirstResponder fails outside a window, e.g. while a pushed screen is still being added.
+    guard view.window != nil else {
+      focusesInWindow = true
+      return true
+    }
     return view.becomeFirstResponder()
   }
 
+  private func didMoveToWindow() {
+    guard focusesInWindow, view.window != nil else { return }
+    focusesInWindow = false
+    _ = view.becomeFirstResponder()
+  }
+
   func blur() throws -> Bool {
+    focusesInWindow = false
     view.resignFirstResponder()
     return view.isFirstResponder == false
   }

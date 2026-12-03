@@ -13,7 +13,7 @@ import type { TextInputProps } from './TextInputProps'
  * @see {@linkcode TextInputProps}
  */
 export function TextInput(props: TextInputProps) {
-  const { defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, ref, layout, ...viewProps } = props
+  const { autoFocus = false, defaultValue, multiline = false, placeholder, onBeforeTextChange, onTextChanged, onSelectionChanged, ref, layout, ...viewProps } = props
   const requestLayout = useContext(RootLayoutContext)
   if (requestLayout === undefined) {
     throw new Error('TextInput must be used inside a NitroUI root created by renderRoot().')
@@ -22,6 +22,7 @@ export function TextInput(props: TextInputProps) {
   const inputRef = useRef<NativeTextInput | null>(null)
   const initialText = useRef(defaultValue ?? '')
   const initialMultiline = useRef(multiline)
+  const initialAutoFocus = useRef(autoFocus)
   const committedProps = useRef(props)
 
   if (multiline !== initialMultiline.current) {
@@ -47,6 +48,12 @@ export function TextInput(props: TextInputProps) {
   useLayoutEffect(() => {
     committedProps.current = props
   })
+
+  useLayoutEffect(() => {
+    if (initialAutoFocus.current) {
+      inputRef.current?.focus()
+    }
+  }, [])
 
   useLayoutEffect(() => {
     const input = inputRef.current

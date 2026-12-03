@@ -3,6 +3,7 @@ package com.margelo.nitro.renderer
 import android.graphics.Color
 import android.text.InputType
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.InputMethodManager
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.ErrorSource
@@ -18,6 +19,7 @@ private constructor(
 ) : HybridTextInputSpec(), NativeView, ViewOperations by nativeState {
   private var beforeChange: Callback<(TextInputEdit) -> String>? = null
   private var pendingText: String? = null
+  private var focusesOnAttach = false
   private var previous: TextInputChange
   private val textListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
   private val selectionListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
@@ -40,6 +42,17 @@ private constructor(
       }
     }
     editor.onNativeChange = ::didChange
+    editor.addOnAttachStateChangeListener(
+      object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) {
+          if (!focusesOnAttach) return
+          focusesOnAttach = false
+          requestFocus()
+        }
+
+        override fun onViewDetachedFromWindow(view: View) {}
+      }
+    )
   }
 
   override val text: String
@@ -90,17 +103,25 @@ private constructor(
   }
 
   override fun focus(): Boolean {
-    // A covered stack screen stays attached but hidden, and Android still lets its views take focus.
-    if (editor.isAttachedToWindow && !editor.isShown) return false
-    val focused = editor.requestFocus()
-    if (focused) {
-      val keyboard = editor.context.getSystemService(InputMethodManager::class.java)
-      keyboard.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT)
+    // A detached view can take focus, but the keyboard ignores it, so wait for a window.
+    if (!editor.isAttachedToWindow) {
+      focusesOnAttach = true
+      return true
     }
+    // A covered stack screen stays attached but hidden, and Android still lets its views take focus.
+    if (!editor.isShown) return false
+    return requestFocus()
+  }
+
+  private fun requestFocus(): Boolean {
+    val focused = editor.requestFocus()
+    if (focused) editor.showKeyboard()
     return focused
   }
 
   override fun blur(): Boolean {
+    focusesOnAttach = false
+    editor.cancelKeyboard()
     editor.clearFocus()
     val keyboard = editor.context.getSystemService(InputMethodManager::class.java)
     keyboard.hideSoftInputFromWindow(editor.windowToken, 0)

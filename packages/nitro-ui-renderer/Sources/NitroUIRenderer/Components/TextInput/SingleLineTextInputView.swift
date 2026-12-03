@@ -3,6 +3,7 @@ internal import UIKit
 final class SingleLineTextInputView: UITextField, NativeTextInput, UITextFieldDelegate {
   var contentInsets: UIEdgeInsets = .zero
   var onBeforeTextChange: ((NSRange, String) -> Bool)?
+  var onMoveToWindow: (() -> Void)?
   private var onChange: (() -> Void)?
 
   var inputText: String {
@@ -18,6 +19,11 @@ final class SingleLineTextInputView: UITextField, NativeTextInput, UITextFieldDe
   }
 
   func updatePlaceholder() {}
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    onMoveToWindow?()
+  }
 
   func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
     return onBeforeTextChange?(range, string) ?? true
