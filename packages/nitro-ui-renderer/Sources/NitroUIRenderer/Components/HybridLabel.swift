@@ -78,7 +78,13 @@ final class HybridLabel: HybridLabelSpec {
   var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
   var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
   var textDecorationLine: TextDecorationLine = .none { didSet { needsTextUpdate = true } }
-  var runs: [TextRun]? { didSet { needsTextUpdate = true } }
+  var runs: [TextRun]? {
+    didSet {
+      needsTextUpdate = true
+      // A deleted Text gets no further update, so release its press callbacks now.
+      if runs == nil { view.pressableRuns = [] }
+    }
+  }
 
   func afterUpdate() throws {
     guard needsTextUpdate else { return }
