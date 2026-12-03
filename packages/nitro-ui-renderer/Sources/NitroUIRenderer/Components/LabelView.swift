@@ -99,6 +99,13 @@ final class LabelView: UILabel {
     let layoutManager = NSLayoutManager()
     layoutManager.addTextContainer(container)
     let storage = NSTextStorage(attributedString: attributedText)
+    // TextKit lays out a paragraph with a truncating line break mode as one line, but UILabel wraps it.
+    // Wrap here and let the container truncate the last line, like UILabel.
+    storage.enumerateAttribute(.paragraphStyle, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+      guard let style = value as? NSParagraphStyle, let wrapping = style.mutableCopy() as? NSMutableParagraphStyle else { return }
+      wrapping.lineBreakMode = .byWordWrapping
+      storage.addAttribute(.paragraphStyle, value: wrapping, range: range)
+    }
     storage.addLayoutManager(layoutManager)
     let usedRect = layoutManager.usedRect(for: container)
     let top = textRect.minY + max(0, (textRect.height - usedRect.height) / 2)

@@ -14,6 +14,7 @@ import type { View } from "./specs/View.nitro";
 import { viewRegistry } from "./ViewRegistry";
 import { getViewLayoutNode } from "./getViewLayoutNode";
 import { arePropArraysEqual } from "./utils/arePropArraysEqual";
+import { releaseTextRuns } from "./components/Text";
 import type { ReactNode } from "react";
 import type { ReactRoot } from "./types/ReactRoot";
 
@@ -133,6 +134,7 @@ export function createNitroRenderer(rootView: View) {
     detachDeletedInstance(instance) {
       // Break native gesture callback cycles, including callbacks that capture this view.
       instance.setGestureRecognizers(undefined);
+      releaseTextRuns(instance);
       const layoutNode = getViewLayoutNode(instance);
       mountedViews.delete(layoutNode);
       // TODO: eagerly "gc", figure out if this is a good idea performance wise

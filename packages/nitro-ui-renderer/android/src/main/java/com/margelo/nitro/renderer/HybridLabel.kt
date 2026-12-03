@@ -239,14 +239,25 @@ private class RunPressSpan(private val onPress: Callback<() -> Unit>) : Clickabl
   override fun updateDrawState(paint: TextPaint) {}
 }
 
-private class ParagraphTextView(context: Context) : TextView(context) {
+private class ParagraphTextView(context: Context) : TextView(context), GestureHost {
   private val defaultGravity = gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK
   private val defaultAlignment = textAlignment
   private var pressedSpan: ClickableSpan? = null
 
+  // Gesture recognizers observe touches here, so pressable runs still get them in onTouchEvent.
+  override var observeTouch: ((MotionEvent) -> Unit)? = null
+
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    if (!isEnabled) return false
+    observeTouch?.invoke(event)
+    val handled = super.dispatchTouchEvent(event)
+    return handled || observeTouch != null
+  }
+
   override fun onTouchEvent(event: MotionEvent): Boolean {
     val content = text
-    if (!isEnabled || content !is Spanned) return super.onTouchEvent(event)
+    // Observed gestures already got this touch. TextView's click handling would run their tap again.
+    if (!isEnabled || content !is Spanned) return observeTouch != null || super.onTouchEvent(event)
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
         pressedSpan = spanAt(content, event)
@@ -268,7 +279,7 @@ private class ParagraphTextView(context: Context) : TextView(context) {
       }
       else -> if (pressedSpan != null) return true
     }
-    return super.onTouchEvent(event)
+    return observeTouch != null || super.onTouchEvent(event)
   }
 
   private fun spanAt(content: Spanned, event: MotionEvent): ClickableSpan? {

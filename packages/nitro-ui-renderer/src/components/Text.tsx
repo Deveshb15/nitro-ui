@@ -6,6 +6,7 @@ import type { FontAsset } from "../types/FontAsset";
 import type { SharedViewProps } from "./View";
 import { processColor, type ColorValue } from "../ColorValue";
 import type { FontWeight, TextDecorationLine, TextRun } from "../specs/Label.nitro";
+import type { View } from "../specs/View.nitro";
 
 /** A string, a nested {@linkcode Text}, or nothing. Nested Text renders as a styled run. */
 export type TextChild = string | ReactElement<TextProps> | false | null | undefined;
@@ -53,7 +54,14 @@ const TextHost = registerView(
       }
       view.text = text;
     },
-    runs(view, value) { view.runs = value; },
+    runs(view, value, previousValue) {
+      if (value !== undefined && previousValue !== undefined && areRunsEqual(value, previousValue)) return;
+      view.runs = value;
+      if (value === undefined) labelsWithRuns.delete(view);
+      else labelsWithRuns.set(view, view);
+    },
+    // UILabel ignores touches by default, so removing interaction restores that default.
+    isUserInteractionEnabled(view, value) { view.isUserInteractionEnabled = value ?? false; },
     color(view, value) { view.color = value === undefined ? 0x000000ff : processColor(value); },
     fontSize(view, value) { view.fontSize = value ?? 17; },
     fontWeight(view, value) { view.fontWeight = value ?? "regular"; },
@@ -65,6 +73,28 @@ const TextHost = registerView(
     textDecorationLine(view, value) { view.textDecorationLine = value ?? "none"; },
   },
 );
+
+// Run callbacks can capture their label, so deletion releases them like gesture callbacks.
+const labelsWithRuns = new WeakMap<View, Label>();
+
+/** Releases the run callbacks of a deleted Text. */
+export function releaseTextRuns(view: View): void {
+  const label = labelsWithRuns.get(view);
+  if (label === undefined) return;
+  label.runs = undefined;
+  labelsWithRuns.delete(view);
+}
+
+// New run objects on every render would otherwise rebuild the native text each time.
+function areRunsEqual(runs: TextRun[], previous: TextRun[]): boolean {
+  if (runs.length !== previous.length) return false;
+  return runs.every((run, index) => {
+    const other = previous[index];
+    return other !== undefined && run.text === other.text && run.color === other.color &&
+      run.fontWeight === other.fontWeight && run.textDecorationLine === other.textDecorationLine &&
+      run.onPress === other.onPress;
+  });
+}
 
 type RunStyle = {
   color?: number;
@@ -93,7 +123,7 @@ function collectRuns(children: TextChildren, style: RunStyle, runs: TextRun[]): 
     textDecorationLine: textDecorationLine ?? style.textDecorationLine,
     onPress: onPress ?? style.onPress,
   };
-  collectRuns(children.props.children, nestedStyle, runs);
+  collectRuns(children.props.children ?? children.props.text, nestedStyle, runs);
 }
 
 function isStyled(run: TextRun): boolean {
@@ -113,7 +143,7 @@ export function Text(props: TextProps) {
     return <TextHost {...hostProps} isUserInteractionEnabled={interactive}>{children || undefined}</TextHost>;
   }
   const runs: TextRun[] = [];
-  collectRuns(children, { onPress: onPress }, runs);
+  collectRuns(children ?? props.text, { onPress: onPress }, runs);
   if (!runs.some(isStyled)) {
     // Plain strings, including unstyled nested Text, stay a single string.
     const text = runs.map((run) => run.text).join("");
