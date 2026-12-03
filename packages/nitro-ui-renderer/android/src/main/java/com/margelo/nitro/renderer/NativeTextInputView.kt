@@ -8,6 +8,7 @@ import android.text.TextWatcher
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.TextView
 
@@ -17,6 +18,7 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
   var applyingText = false
   private var mutationDepth = 0
   private var compositionStart: String? = null
+  private var showsKeyboardOnWindowFocus = false
 
   init {
     val factory =
@@ -102,6 +104,32 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
     } finally {
       applyingText = false
     }
+  }
+
+  /** Shows the keyboard for this focused input, waiting for window focus when needed. */
+  fun showKeyboard() {
+    if (!hasWindowFocus()) {
+      showsKeyboardOnWindowFocus = true
+      return
+    }
+    // The keyboard only serves this view after the focus change is processed.
+    post {
+      if (hasFocus()) {
+        val keyboard = context.getSystemService(InputMethodManager::class.java)
+        keyboard.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+      }
+    }
+  }
+
+  fun cancelKeyboard() {
+    showsKeyboardOnWindowFocus = false
+  }
+
+  override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+    super.onWindowFocusChanged(hasWindowFocus)
+    if (!hasWindowFocus || !showsKeyboardOnWindowFocus) return
+    showsKeyboardOnWindowFocus = false
+    if (hasFocus()) showKeyboard()
   }
 
   override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {

@@ -117,6 +117,7 @@ export function TextInputScreen() {
           <Text>{status}</Text>
           <Text layout={{ marginTop: 12 }}>Single-line input with uppercase transform</Text>
           <TextInput
+            autoFocus
             defaultValue="HANNO"
             onBeforeTextChange={(edit) => {
               return edit.proposedText.toUpperCase()

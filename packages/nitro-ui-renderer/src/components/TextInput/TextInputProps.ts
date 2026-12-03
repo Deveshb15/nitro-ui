@@ -14,6 +14,11 @@ export type TextInputProps = Omit<SharedViewProps, 'children'> & RefAttributes<T
   onTextChanged?: (change: TextInputChange) => void
   /** Reports native selection or marked-text changes, including changes without a text edit. */
   onSelectionChanged?: (change: TextInputChange) => void
+  /**
+   * Focuses the input when it mounts, once it is in a window. Later changes are ignored.
+   * @default false
+   */
+  autoFocus?: boolean
   /** The initial text. Later changes are ignored. @default '' */
   defaultValue?: string
   /**

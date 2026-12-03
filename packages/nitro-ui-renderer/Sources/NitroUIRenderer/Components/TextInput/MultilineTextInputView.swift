@@ -2,6 +2,7 @@ internal import UIKit
 
 final class MultilineTextInputView: UITextView, NativeTextInput, UITextViewDelegate {
   var onBeforeTextChange: ((NSRange, String) -> Bool)?
+  var onMoveToWindow: (() -> Void)?
   private let placeholderLabel = UILabel()
   private var onChange: (() -> Void)?
 
@@ -37,6 +38,11 @@ final class MultilineTextInputView: UITextView, NativeTextInput, UITextViewDeleg
 
   func updatePlaceholder() {
     placeholderLabel.isHidden = hasText
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    onMoveToWindow?()
   }
 
   override func sizeThatFits(_ size: CGSize) -> CGSize {
