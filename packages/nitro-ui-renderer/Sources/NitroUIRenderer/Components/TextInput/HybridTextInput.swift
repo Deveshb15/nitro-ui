@@ -17,6 +17,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
   private var beforeTextChange: (any Callback<TextInputEdit, String>)?
   private var isApplyingText = false
   private var focusesInWindow = false
+  private var hasBeenInWindow = false
   private var lastChange: TextInputChange
   private var listeners: [UUID: any Callback<TextInputChange, Void>] = [:]
   private var layoutListeners: [UUID: any Callback<(), Void>] = [:]
@@ -150,7 +151,9 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
   func focus() throws -> Bool {
     KeyboardDismissal.shared.restoreInput(for: view)
     // becomeFirstResponder fails outside a window, e.g. while a pushed screen is still being added.
+    // Only a new input waits: a reused List cell or hidden tab would otherwise focus much later.
     guard view.window != nil else {
+      if hasBeenInWindow { return false }
       focusesInWindow = true
       return true
     }
@@ -158,7 +161,9 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
   }
 
   private func didMoveToWindow() {
-    guard focusesInWindow, view.window != nil else { return }
+    guard view.window != nil else { return }
+    hasBeenInWindow = true
+    guard focusesInWindow else { return }
     focusesInWindow = false
     _ = view.becomeFirstResponder()
   }

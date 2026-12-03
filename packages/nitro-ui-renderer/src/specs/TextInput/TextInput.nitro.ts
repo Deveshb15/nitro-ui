@@ -41,7 +41,8 @@ export declare class TextInput extends View {
   setOnBeforeTextChange(callback: ((edit: TextInputEdit) => string) | undefined): void
   /**
    * Requests focus and shows the keyboard. Returns false when the input cannot become first responder.
-   * Before the input is in a window, the request waits until it is and returns true.
+   * Before a new input is first in a window, the request waits until it is and returns true.
+   * An input that was in a window before returns false while it is out of one.
    */
   focus(): boolean
   /** Ends editing and cancels a focus request that is waiting for a window. Returns whether the input is no longer first responder. */
