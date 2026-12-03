@@ -114,10 +114,14 @@ internal class NativeTextInputView(context: Context) : EditText(context) {
     }
     // The keyboard only serves this view after the focus change is processed.
     post {
-      if (hasFocus()) {
-        val keyboard = context.getSystemService(InputMethodManager::class.java)
-        keyboard.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
+      if (!hasFocus()) return@post
+      // The window can lose focus before this runs, e.g. to a dialog. Wait for it again.
+      if (!hasWindowFocus()) {
+        showsKeyboardOnWindowFocus = true
+        return@post
       }
+      val keyboard = context.getSystemService(InputMethodManager::class.java)
+      keyboard.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
     }
   }
 

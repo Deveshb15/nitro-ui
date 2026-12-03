@@ -20,6 +20,7 @@ private constructor(
   private var beforeChange: Callback<(TextInputEdit) -> String>? = null
   private var pendingText: String? = null
   private var focusesOnAttach = false
+  private var hasBeenAttached = false
   private var previous: TextInputChange
   private val textListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
   private val selectionListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
@@ -45,6 +46,7 @@ private constructor(
     editor.addOnAttachStateChangeListener(
       object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
+          hasBeenAttached = true
           if (!focusesOnAttach) return
           focusesOnAttach = false
           requestFocus()
@@ -104,7 +106,9 @@ private constructor(
 
   override fun focus(): Boolean {
     // A detached view can take focus, but the keyboard ignores it, so wait for a window.
+    // Only a new input waits: a recycled List cell or hidden tab would otherwise focus much later.
     if (!editor.isAttachedToWindow) {
+      if (hasBeenAttached) return false
       focusesOnAttach = true
       return true
     }
