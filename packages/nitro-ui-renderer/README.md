@@ -266,7 +266,7 @@ already-decoded `Image` controls its resolution. Bundled SVGs remain vector-back
 
 ## Text typography
 
-`Text` accepts `color`, `fontSize`, `fontWeight`, `font`,
+`Text` accepts `color`, `fontSize`, `fontWeight`, `font`, `textDecorationLine`,
 `lineHeight`, `numberOfLines`, and `ellipsizeMode`:
 
 ```tsx
@@ -283,6 +283,17 @@ natural line spacing. Changes invalidate native text measurement and layout.
 
 `fontWeight` accepts `regular`, `medium`, `semibold`, or `bold` for system fonts.
 Non-regular system weights require Android 9 or later.
+
+Nest `Text` to style part of a paragraph. A nested `Text` uses `color`,
+`fontWeight`, `textDecorationLine` and `onPress`, and inherits the rest from its
+parent. The parts render as one native label with attributed text:
+
+```tsx
+<Text>
+  Didn't get a code?{' '}
+  <Text fontWeight="bold" textDecorationLine="underline" onPress={resend}>Resend code</Text>
+</Text>
+```
 
 ### Bundled fonts
 

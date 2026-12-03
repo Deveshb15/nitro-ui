@@ -22,6 +22,8 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
   var textAlign: TextAlignment? { get set }
   var numberOfLines: Double { get set }
   var ellipsizeMode: EllipsizeMode { get set }
+  var textDecorationLine: TextDecorationLine { get set }
+  var runs: [TextRun]? { get set }
 
   // Methods
 

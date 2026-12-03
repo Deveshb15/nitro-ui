@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ScrollView, ScrollViewContent, TapGestureRecognizer, View } from 'nitro-ui-renderer'
+import { ScrollView, ScrollViewContent, TapGestureRecognizer, Text as RendererText, View } from 'nitro-ui-renderer'
 import { Text } from './Text'
 import abel from './assets/fonts/Abel-Regular.ttf'
 
@@ -9,6 +9,7 @@ const longText = 'The quick brown fox jumps over the lazy dog. This sentence con
 export function TypographyScreen() {
   const [customFont, setCustomFont] = useState(true)
   const [expanded, setExpanded] = useState(false)
+  const [linkTaps, setLinkTaps] = useState(0)
   const font = customFont ? abel : undefined
   const numberOfLines = expanded ? 0 : 2
 
@@ -70,6 +71,18 @@ export function TypographyScreen() {
             <Text fontSize={16} textAlign={align}>{longText}</Text>
           </View>
         ))}
+        <Text fontSize={14} color="gray" layout={{ marginTop: 20, marginBottom: 12 }}>Styled runs</Text>
+        <Text fontSize={16} lineHeight={22}>
+          {'I am at least 18 years old and accept the '}
+          <RendererText textDecorationLine="underline" color={0x2f6fdeff} onPress={() => setLinkTaps((taps) => taps + 1)}>
+            terms of service
+          </RendererText>
+          {'. '}
+          <RendererText fontWeight="bold">Bold</RendererText>
+          {' and '}
+          <RendererText textDecorationLine="strikethrough">struck</RendererText>
+          {` runs share one paragraph. Link taps: ${linkTaps}`}
+        </Text>
       </ScrollViewContent>
     </ScrollView>
   )

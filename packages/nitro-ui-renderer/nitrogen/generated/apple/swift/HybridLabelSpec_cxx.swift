@@ -214,6 +214,24 @@ public final class HybridLabelSpec_cxx: HybridViewSpec_cxx {
     __implementation.ellipsizeMode = ellipsizeMode
   }
 
+  public final func getTextDecorationLine() -> TextDecorationLine {
+    let value = __implementation.textDecorationLine
+    return value
+  }
+
+  public final func setTextDecorationLine(textDecorationLine: TextDecorationLine) -> Void {
+    __implementation.textDecorationLine = textDecorationLine
+  }
+
+  public final func getRuns() -> [TextRun]? {
+    let value = __implementation.runs
+    return value
+  }
+
+  public final func setRuns(runs: [TextRun]?) -> Void {
+    __implementation.runs = runs
+  }
+
   // Methods
 
   // Constructor

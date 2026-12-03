@@ -21,6 +21,10 @@
 #include <NitroUIRenderer/private/JFontWeight.hpp>
 #include <NitroUIRenderer/private/JTextAlignment.hpp>
 #include <NitroUIRenderer/private/JEllipsizeMode.hpp>
+#include <NitroUIRenderer/private/JTextDecorationLine.hpp>
+#include <NitroUIRenderer/private/JTextRun.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroUIRenderer/private/JHybridLabelSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -90,6 +94,10 @@ namespace margelo::nitro::renderer {
     void setNumberOfLines(jdouble numberOfLines);
     jni::local_ref<JEllipsizeMode> getEllipsizeMode();
     void setEllipsizeMode(const jni::local_ref<JEllipsizeMode>& ellipsizeMode);
+    jni::local_ref<JTextDecorationLine> getTextDecorationLine();
+    void setTextDecorationLine(const jni::local_ref<JTextDecorationLine>& textDecorationLine);
+    jni::local_ref<JOptional<jni::JArrayClass<JTextRun>>> getRuns();
+    void setRuns(const jni::local_ref<JOptional<jni::JArrayClass<JTextRun>>>& runs);
 
   public:
     // Methods

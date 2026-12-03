@@ -9,6 +9,20 @@ export type FontWeight = 'regular' | 'medium' | 'semibold' | 'bold'
 export type EllipsizeMode = 'tail' | 'clip'
 /** Horizontal alignment relative to the view's layout direction. */
 export type TextAlignment = 'start' | 'center' | 'end' | 'justify'
+/** A line drawn under or through text. */
+export type TextDecorationLine = 'none' | 'underline' | 'strikethrough'
+
+/** A styled range of a label's text. Unset fields use the label's values. */
+export interface TextRun {
+  text: string
+  /** Text color as 0xRRGGBBAA. */
+  color?: number
+  /** System font weight. Ignored when the label uses a font asset. */
+  fontWeight?: FontWeight
+  textDecorationLine?: TextDecorationLine
+  /** Called when this run is tapped. */
+  onPress?: () => void
+}
 
 @Android({
   language: 'kotlin',
@@ -44,4 +58,8 @@ export declare class Label extends View {
   numberOfLines: number
   /** Truncation at the line limit. Defaults to tail. */
   ellipsizeMode: EllipsizeMode
+  /** A line drawn under or through the text. Defaults to none. */
+  textDecorationLine: TextDecorationLine
+  /** Styled runs shown in order. When set, they replace {@linkcode Label.text}. */
+  runs?: TextRun[]
 }

@@ -40,6 +40,13 @@ public func __nitro_NitroUIRenderer_metadata_Callback_swift__String___NitroUIRen
   return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_swift__String___NitroUIRenderer__TextInputEdit.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
 
+/// Exported copy of `$sSo7margeloO5nitroO0031CallbackVoid_dCJJcaCjargEexqtbgVMa`, the type metadata accessor of `margelo.nitro.Callback<(() -> Void)>`.
+@_silgen_name("nitro_NitroUIRenderer_metadata_Callback_void")
+public func __nitro_NitroUIRenderer_metadata_Callback_void(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.renderer.swift_bridge.Callback_void.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}
+
 /// Exported copy of `$sSo7margeloO5nitroO00182Callback__cxxLRef__cxxConstNitroUIRendererHybridLongPressGestureRecognizerSpec_cxx__cxxLRef__cxxConstNitroUIRendererHybridViewSpec_cxxVoid_huHHDdrbaBChaFygBJaCgzbIdyDilakBekBAaaBdadgVMa`, the type metadata accessor of `margelo.nitro.Callback<((__cxxLRef<__cxxConst<NitroUIRenderer.HybridLongPressGestureRecognizerSpec_cxx>>, __cxxLRef<__cxxConst<NitroUIRenderer.HybridViewSpec_cxx>>) -> Void)>`.
 @_silgen_name("nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx")
 public func __nitro_NitroUIRenderer_metadata_Callback_void___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(_ request: UInt) -> (UnsafeRawPointer, UInt) {

@@ -77,6 +77,8 @@ final class HybridLabel: HybridLabelSpec {
   }
   var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
   var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
+  var textDecorationLine: TextDecorationLine = .none { didSet { needsTextUpdate = true } }
+  var runs: [TextRun]? { didSet { needsTextUpdate = true } }
 
   func afterUpdate() throws {
     guard needsTextUpdate else { return }
@@ -110,19 +112,59 @@ final class HybridLabel: HybridLabelSpec {
       paragraph.minimumLineHeight = lineHeight
       paragraph.maximumLineHeight = lineHeight
     }
-    let attributes: [NSAttributedString.Key: Any] = [
+    var attributes: [NSAttributedString.Key: Any] = [
       .font: resolvedFont,
       .foregroundColor: textColor,
       .paragraphStyle: paragraph,
     ]
-    let content = text ?? ""
-    let attributedText = NSAttributedString(string: content, attributes: attributes)
+    Self.applyDecoration(textDecorationLine, to: &attributes)
+    let attributedText = NSMutableAttributedString()
+    var pressableRuns: [PressableRun] = []
+    if let runs {
+      for run in runs {
+        var runAttributes = attributes
+        if let color = run.color {
+          guard let runRGBA = UInt32(exactly: color) else {
+            throw RuntimeError("Text run color must be an integer in 0xRRGGBBAA format.")
+          }
+          runAttributes[.foregroundColor] = UIColor(rgba: runRGBA)
+        }
+        if let weight = run.fontWeight, font == nil {
+          runAttributes[.font] = UIFont.systemFont(ofSize: fontSize, weight: weight.toUIFontWeight())
+        }
+        if let decoration = run.textDecorationLine {
+          Self.applyDecoration(decoration, to: &runAttributes)
+        }
+        let range = NSRange(location: attributedText.length, length: (run.text as NSString).length)
+        attributedText.append(NSAttributedString(string: run.text, attributes: runAttributes))
+        if let onPress = run.onPress {
+          pressableRuns.append(PressableRun(range: range, text: run.text, onPress: onPress))
+        }
+      }
+    } else {
+      attributedText.append(NSAttributedString(string: text ?? "", attributes: attributes))
+    }
     view.font = resolvedFont
     view.textColor = textColor
     view.numberOfLines = lines
     view.lineBreakMode = paragraph.lineBreakMode
     view.attributedText = attributedText
+    view.pressableRuns = pressableRuns
     NLMarkDirty(layoutNode.ref)
     needsTextUpdate = false
+  }
+
+  private static func applyDecoration(_ decoration: TextDecorationLine, to attributes: inout [NSAttributedString.Key: Any]) {
+    switch decoration {
+    case .none:
+      attributes[.underlineStyle] = nil
+      attributes[.strikethroughStyle] = nil
+    case .underline:
+      attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+      attributes[.strikethroughStyle] = nil
+    case .strikethrough:
+      attributes[.underlineStyle] = nil
+      attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
+    }
   }
 }

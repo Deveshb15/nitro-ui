@@ -29,11 +29,32 @@ Text wraps to the available width. `numberOfLines` sets a line limit, and `ellip
 
 Use `color` for the text color and `style.background` for the fill behind it.
 
+## Style part of a sentence
+
+Nest `Text` inside `Text` to style part of a paragraph. Nested text stays in the same native label, so it keeps line breaking, and a screen reader reads the paragraph as one element.
+
+```tsx
+import { Text } from 'nitro-ui-renderer'
+
+export function Consent({ onOpenTerms }: { onOpenTerms: () => void }) {
+  return (
+    <Text>
+      I am at least 18 years old and accept the{' '}
+      <Text textDecorationLine="underline" fontWeight="semibold" onPress={onOpenTerms}>
+        terms of service
+      </Text>
+    </Text>
+  )
+}
+```
+
+A nested `Text` uses only `color`, `fontWeight`, `textDecorationLine`, `onPress` and its children. Unset values come from the outer `Text`. Each nested element must be the `Text` from `nitro-ui-renderer`, not a component that wraps it. VoiceOver lists each pressable part as an action, and TalkBack lists it as a link.
+
 ## Props
 
 | Prop | Type | Use |
 | --- | --- | --- |
-| `children` | `string` or `string[]` | Label content. An array of strings is joined in order. |
+| `children` | `string`, `Text`, or an array of them | Label content. Strings are joined in order. Nested `Text` elements become styled parts of the same label. |
 | `text` | `string` | Set the label content directly as an alternative to string children. |
 | `font` | `FontAsset` | A bundled `.ttf` or `.otf` import. The file selects the face and weight. |
 | `fontSize` | `number` | Text size in points on iOS and scaled pixels on Android. Defaults to 17. |
@@ -43,6 +64,8 @@ Use `color` for the text color and `style.background` for the fill behind it.
 | `lineHeight` | `number` | Positive line spacing in the same units as `fontSize`. Defaults to the font’s metrics. |
 | `numberOfLines` | `number` | Maximum line count. The default of 0 allows unlimited lines. |
 | `ellipsizeMode` | `'tail'` or `'clip'` | Add a trailing ellipsis (default) or clip text at the line limit. |
+| `textDecorationLine` | `'none'`, `'underline'` or `'strikethrough'` | Draw a line under or through the text. Defaults to `'none'`. |
+| `onPress` | `() => void` | Called when the text is tapped. On a nested `Text`, only that part responds. |
 | `layout` | Layout object | Set size, spacing and position. [Layout properties](/docs/layout#layout-properties) |
 | `style` | Style object | Set the background, border color, corners, opacity and transforms. [Style properties](/docs/layout#style-properties) |
 | `gestureRecognizers` | `GestureRecognizer[]` | Attach these recognizers to the native view. [Gestures](/docs/gestures) |
