@@ -249,7 +249,9 @@ private class ParagraphTextView(context: Context) : TextView(context), GestureHo
 
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
     if (!isEnabled) return false
-    observeTouch?.invoke(event)
+    if (event.actionMasked == MotionEvent.ACTION_DOWN) pressedSpan = (text as? Spanned)?.let { spanAt(it, event) }
+    // A touch that starts on a pressable run belongs to the run, as on iOS, so the Text's own gestures skip it.
+    if (pressedSpan == null) observeTouch?.invoke(event)
     val handled = super.dispatchTouchEvent(event)
     return handled || observeTouch != null
   }
@@ -259,10 +261,6 @@ private class ParagraphTextView(context: Context) : TextView(context), GestureHo
     // Observed gestures already got this touch. TextView's click handling would run their tap again.
     if (!isEnabled || content !is Spanned) return observeTouch != null || super.onTouchEvent(event)
     when (event.actionMasked) {
-      MotionEvent.ACTION_DOWN -> {
-        pressedSpan = spanAt(content, event)
-        if (pressedSpan != null) return true
-      }
       MotionEvent.ACTION_UP -> {
         val span = pressedSpan
         pressedSpan = null
