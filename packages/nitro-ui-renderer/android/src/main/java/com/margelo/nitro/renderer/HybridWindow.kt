@@ -32,9 +32,9 @@ private constructor(
     if (isSplashScreenHeld) return true
     val view = controller.rootState.view
     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
-    // requestLayout() flags every ancestor, so the root's flag covers its subtree. A descendant's own
-    // flag stays set when its parent never lays it out (Compose's frame-rate view on API 35+).
-    if (view.isLayoutRequested) return true
+    // requestLayout() flags every ancestor, so a layout the next pass will run shows on the root. A descendant's
+    // own flag stays set when its parent never lays it out (Compose's frame-rate view on API 35+).
+    if (view.visibility != View.GONE && view.isLayoutRequested) return true
     return hasPendingLayout(view)
   }
 
