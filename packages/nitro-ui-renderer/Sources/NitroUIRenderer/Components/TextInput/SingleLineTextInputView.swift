@@ -27,6 +27,11 @@ final class SingleLineTextInputView: UITextField, NativeTextInput, UITextFieldDe
     onChange?()
   }
 
+  func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+    textField.resignFirstResponder()
+    return false
+  }
+
   override func textRect(forBounds bounds: CGRect) -> CGRect {
     return bounds.inset(by: contentInsets)
   }
