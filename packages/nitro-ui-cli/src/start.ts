@@ -13,6 +13,7 @@ export async function start(root: string, envFile: string | undefined): Promise<
     process.execPath, join(bundler, 'src/dev.ts'), resolve(root, config.entry),
     '--ios-project', resolve(root, config.ios.project),
     '--ios-scheme', config.ios.scheme,
+    ...(config.ios.target === undefined ? [] : ['--ios-target', config.ios.target]),
     '--react-compiler', String(config.reactCompiler),
     '--root', root,
     '--plugins', JSON.stringify(config.bundler.plugins),
