@@ -7,6 +7,12 @@
 
 public import UIKit
 
+/// UIKit takes touch and tap counts as `Int`, and `Int(_:)` traps on the NaN, infinite or huge numbers JS can pass.
+/// Clamp those to the `Int` range instead. NaN counts as the largest value.
+func gestureCount(_ value: Double) -> Int {
+  return Int(exactly: value.rounded(.towardZero)) ?? (value < 0 ? Int.min : Int.max)
+}
+
 public protocol HybridGestureRecognizer: AnyObject {
   associatedtype Recognizer: UIGestureRecognizer
   var gestureRecognizer: Recognizer { get }

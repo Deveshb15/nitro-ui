@@ -144,8 +144,9 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
     if detents.contains(where: { $0 <= 0 || $0 > 1 }) {
       throw RuntimeError("sheetAllowedDetents heights must be above 0 and at most 1.")
     }
-    if let index = sheetInitialDetentIndex, index != -1, detents.indices.contains(Int(index)) == false {
-      throw RuntimeError("sheetInitialDetentIndex \(Int(index)) is out of range for \(detents.count) sheet heights.")
+    if let index = sheetInitialDetentIndex, index != -1, detentIndex(index).map(detents.indices.contains) != true {
+      let shown = detentIndex(index).map(String.init) ?? "\(index)"
+      throw RuntimeError("sheetInitialDetentIndex \(shown) is out of range for \(detents.count) sheet heights.")
     }
     // A sheet that's already open picks up the change here. One that isn't gets it when the stack opens it.
     guard presentation == .modal, let sheet = viewController.viewController.navigationController?.sheetPresentationController else { return }
@@ -167,10 +168,15 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
     sheet.preferredCornerRadius = sheetCornerRadius.map { CGFloat($0) }
   }
 
+  /// `Int(_:)` traps on NaN, infinite or huge numbers, so those give nil.
+  private func detentIndex(_ index: Double) -> Int? {
+    return Int(exactly: index.rounded(.towardZero))
+  }
+
   /// The height the sheet opens at.
   func initialSheetDetent() -> UISheetPresentationController.Detent.Identifier? {
     guard let fractions = sheetDetents else { return nil }
-    let index = Int(sheetInitialDetentIndex ?? 0)
+    let index = detentIndex(sheetInitialDetentIndex ?? 0) ?? 0
     return detentIdentifier(index == -1 ? fractions.count - 1 : index)
   }
 
