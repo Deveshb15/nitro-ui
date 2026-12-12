@@ -1,13 +1,38 @@
-import { rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { z } from 'zod'
 import { readAppConfig } from './appConfig'
 import { writeAppPackage } from './appPackage'
-import { directoryExists, writeChanged } from './files'
+import { directoryExists, isMissingFile, writeChanged } from './files'
 import { linkNativePackages } from './linkNativePackages'
 import { discoverModules, generateModules, linkIOSModules, linkSwiftPackage, type NativeModule } from './nativeModules'
+import { nativePackages } from './nativePackages'
 import { packageDirectory } from './packageDirectory'
 import { prepareAndroid } from './prepareAndroid'
 import { upgradeStatus } from './upgrade'
+
+const packagesSchema = z.object({ packages: z.record(z.string(), z.string()) })
+
+/** Whether a package the iOS build linked before now lives in another directory. */
+async function iosPackageMoved(metadataPath: string, packages: Record<string, string>): Promise<boolean> {
+  let contents: string
+  try {
+    contents = await readFile(metadataPath, 'utf8')
+  } catch (error) {
+    if (isMissingFile(error)) return true
+    throw error
+  }
+  let metadata: unknown
+  try {
+    metadata = JSON.parse(contents)
+  } catch {
+    return true
+  }
+  const parsed = packagesSchema.safeParse(metadata)
+  if (parsed.success === false) return true
+  const previous = parsed.data.packages
+  return Object.entries(packages).some(([name, directory]) => previous[name] !== undefined && previous[name] !== directory)
+}
 
 export async function prepare(root: string, clean: boolean): Promise<void> {
   const config = await readAppConfig(root)
@@ -25,6 +50,19 @@ export async function prepare(root: string, clean: boolean): Promise<void> {
       const header = join(module.directory, 'nitrogen/generated/apple/c++/include', module.name, `${module.name}Autolinking.hpp`)
       if (await Bun.file(header).exists()) iosModules.push(module)
     }
+    const packages: Record<string, string> = {
+      'nitro-core': packageDirectory('nitro-core', frameworkDirectory),
+      'layout-provider': provider,
+    }
+    for (const item of nativePackages) packages[item.name] = packageDirectory(item.name, frameworkDirectory)
+    for (const module of iosModules) packages[module.wrapper] = module.directory
+    const packagesPath = join(root, '.nitro/ios-packages.json')
+    // Bun moves every package into node_modules/.bun once the app has a workspace package, as nitro-ui module adds.
+    // Clang's module cache then holds the same modules at their old paths, so rebuild the app from scratch.
+    // Clear the build before recording the new directories, so an interrupted run still clears it on the next one.
+    if (await iosPackageMoved(packagesPath, packages)) await rm(join(root, '.nitro/build'), { recursive: true, force: true })
+    const serializedPackages = JSON.stringify({ packages: packages }, undefined, 2)
+    await writeChanged(packagesPath, `${serializedPackages}\n`)
     const nativeDirectory = join(root, '.nitro/native')
     const moduleNames = iosModules.map((module) => module.wrapper)
     moduleNames.push('layout-provider')
