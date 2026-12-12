@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { run } from '../run'
 
 type Device = { name: string; udid: string; state: string }
-export type IOSProject = { project: string; scheme: string }
+export type IOSProject = { project: string; scheme: string; target?: string }
 export type IOSBuild = { udid: string; app: string }
 
 function isDevice(value: unknown): value is Device {
@@ -17,8 +17,30 @@ function derivedDataPath(root: string) {
   return join(root, '.nitro', 'ios')
 }
 
-function appPath(root: string, scheme: string) {
-  return join(derivedDataPath(root), 'Build', 'Products', 'Debug-iphonesimulator', `${scheme}.app`)
+function xcodebuild({ project, scheme }: IOSProject, root: string, udid: string) {
+  return [
+    'xcrun', 'xcodebuild', '-quiet', '-project', project, '-scheme', scheme,
+    '-configuration', 'Debug', '-destination', `id=${udid}`,
+    '-derivedDataPath', derivedDataPath(root),
+  ]
+}
+
+/** Asks Xcode where the scheme's application target puts its app, which need not be named after the scheme. */
+async function appPath(root: string, ios: IOSProject, udid: string, signal: AbortSignal) {
+  const response: unknown = JSON.parse(await run([...xcodebuild(ios, root, udid), '-showBuildSettings', '-json'], { signal }))
+  const apps = (Array.isArray(response) ? response : []).flatMap((item: unknown) => {
+    if (item == null || typeof item !== 'object' || !('target' in item) || !('buildSettings' in item)) return []
+    const { target, buildSettings } = item
+    if (buildSettings == null || typeof buildSettings !== 'object' ||
+        !('PRODUCT_TYPE' in buildSettings) || buildSettings.PRODUCT_TYPE !== 'com.apple.product-type.application' ||
+        !('TARGET_BUILD_DIR' in buildSettings) || typeof buildSettings.TARGET_BUILD_DIR !== 'string' ||
+        !('FULL_PRODUCT_NAME' in buildSettings) || typeof buildSettings.FULL_PRODUCT_NAME !== 'string') return []
+    if (ios.target !== undefined && target !== ios.target) return []
+    return [join(buildSettings.TARGET_BUILD_DIR, buildSettings.FULL_PRODUCT_NAME)]
+  })
+  const [app] = apps
+  if (apps.length !== 1 || app === undefined) throw new Error('Set ios.target in app.json to select the application target to launch.')
+  return app
 }
 
 /** Returns the booted iPhone simulator, or boots the first available one. */
@@ -41,21 +63,16 @@ async function bootIPhone(signal: AbortSignal) {
 
 /** Builds the Debug app for a booted iPhone simulator. */
 export async function buildIOS(root: string, ios: IOSProject, signal: AbortSignal): Promise<IOSBuild> {
-  const { project, scheme } = ios
   const device = await bootIPhone(signal)
   console.log(`Building for ${device.name}…`)
-  await run([
-    'xcrun', 'xcodebuild', '-quiet', '-project', project, '-scheme', scheme,
-    '-configuration', 'Debug', '-destination', `id=${device.udid}`,
-    '-derivedDataPath', derivedDataPath(root), 'build',
-  ], { signal })
-  return { udid: device.udid, app: appPath(root, scheme) }
+  await run([...xcodebuild(ios, root, device.udid), 'build'], { signal })
+  return { udid: device.udid, app: await appPath(root, ios, device.udid, signal) }
 }
 
 /** Returns the last Debug build for a booted iPhone simulator without building. */
 export async function lastIOSBuild(root: string, ios: IOSProject, signal: AbortSignal): Promise<IOSBuild> {
-  const app = appPath(root, ios.scheme)
-  if (existsSync(app) === false) throw new Error('No iOS build yet. Press i to build and open the app first.')
   const device = await bootIPhone(signal)
+  const app = await appPath(root, ios, device.udid, signal)
+  if (existsSync(app) === false) throw new Error('No iOS build yet. Press i to build and open the app first.')
   return { udid: device.udid, app }
 }
