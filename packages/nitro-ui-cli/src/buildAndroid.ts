@@ -71,9 +71,12 @@ export async function buildAndroidApp(options: {
   if (build === false && await metadataFile.exists() === false) throw new Error(`No ${selectedVariant} build yet. Build the app first.`)
   const contents: unknown = await metadataFile.json()
   const metadata = artifactSchema.parse(contents)
-  const apks = metadata.elements.filter((element) => {
+  const matches = metadata.elements.filter((element) => {
     return element.filters.every((filter) => filter.type === 'ABI' && filter.identifier === selectedAbi)
   })
+  // ABI splits with a universal APK produce both, so prefer the split for the selected ABI.
+  const splits = matches.filter((element) => element.filters.length > 0)
+  const apks = splits.length > 0 ? splits : matches
   const [apk] = apks
   if (apk === undefined || apks.length !== 1) throw new Error('The variant must produce a universal APK or one APK matching the selected device ABI.')
   return { apk: apk.outputFile, applicationId: metadata.applicationId }
