@@ -7,6 +7,13 @@ import { initializeIOS } from 'nitro-ui-cli/init-ios'
 import { initializeAndroid } from 'nitro-ui-cli/init-android'
 import manifest from '../package.json'
 
+// The lowercase name becomes the Android package of MainActivity.kt, which can't be a hard keyword in Kotlin.
+const kotlinKeywords = new Set([
+  'as', 'break', 'class', 'continue', 'do', 'else', 'false', 'for', 'fun', 'if', 'in', 'interface', 'is', 'null',
+  'object', 'package', 'return', 'super', 'this', 'throw', 'true', 'try', 'typealias', 'typeof', 'val', 'var', 'when',
+  'while',
+])
+
 try {
   const { positionals, values } = parseArgs({
     args: process.argv.slice(2),
@@ -24,12 +31,13 @@ try {
     const name = basename(directory)
     const nameSchema = z.string().regex(/^[A-Za-z][A-Za-z0-9]*$/, 'Use an app name containing letters and numbers, starting with a letter.')
     nameSchema.parse(name)
+    const packageName = name.toLowerCase()
+    if (kotlinKeywords.has(packageName)) throw new Error(`${name} becomes the Android package com.example.${packageName}, and "${packageName}" is a reserved word in Kotlin. Choose another app name.`)
     await mkdir(directory, { recursive: true })
     const files = await readdir(directory)
     if (files.length !== 0) throw new Error(`${directory} must be empty.`)
     const template = resolve(import.meta.dir, '../template')
     await cp(template, directory, { recursive: true })
-    const packageName = name.toLowerCase()
     const dependencies = {
       'nitro-ui-core': manifest.version,
       'nitro-ui-renderer': manifest.version,
