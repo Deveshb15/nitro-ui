@@ -297,7 +297,7 @@ export class Assertion<R> {
     return this.check('toMatch', (received, context) => {
       if (typeof received !== 'string') throw new AssertionError(`${hint(context)}\n\nReceived value must be a string.\nReceived: ${format(received)}`)
       return {
-        pass: typeof expected === 'string' ? received.includes(expected) : expected.test(received),
+        pass: typeof expected === 'string' ? received.includes(expected) : new RegExp(expected).test(received),
         message: () => `${hint(context)}\n\nExpected ${typeof expected === 'string' ? 'substring' : 'pattern'}: ${context.isNot ? 'not ' : ''}${format(expected)}\nReceived string: ${format(received)}`,
       }
     })
