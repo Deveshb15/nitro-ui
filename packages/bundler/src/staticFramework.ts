@@ -89,7 +89,12 @@ export async function splitStaticFramework(entry: string, options: BundleOptions
   for (const output of result.output) {
     if (output.type !== 'chunk') continue
     chunks.set(output.fileName, output)
-    if (output.isEntry) entryChunk = output
+    if (output.isEntry === false) continue
+    // The plain release bundle can't split code either, so refuse instead of starting the wrong entry.
+    if (entryChunk !== undefined) {
+      throw new Error(`The release bundle has more than one entry chunk: ${entryChunk.fileName} and ${output.fileName}. Check for a Rolldown plugin that emits a chunk.`)
+    }
+    entryChunk = output
   }
   if (entryChunk === undefined) throw new Error('The release bundle is missing its entry chunk.')
 
