@@ -8,6 +8,10 @@ function definedKeys(object: object, strict: boolean) {
   return Object.keys(object).filter((key) => strict || property(object, key) !== undefined)
 }
 
+function bytes(value: ArrayBuffer | DataView) {
+  return value instanceof DataView ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(value)
+}
+
 function equalsInner(a: unknown, b: unknown, strict: boolean, seen: [object, object][]): boolean {
   if (b instanceof AsymmetricMatcher) return b.asymmetricMatch(a)
   if (a instanceof AsymmetricMatcher) return a.asymmetricMatch(b)
@@ -16,6 +20,11 @@ function equalsInner(a: unknown, b: unknown, strict: boolean, seen: [object, obj
   if (seen.some(([left, right]) => left === a && right === b)) return true
   const nested: [object, object][] = [...seen, [a, b]]
   if (strict && Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false
+  if (strict && (a instanceof ArrayBuffer || a instanceof DataView) && (b instanceof ArrayBuffer || b instanceof DataView)) {
+    const left = bytes(a)
+    const right = bytes(b)
+    return left.length === right.length && left.every((byte, index) => byte === right[index])
+  }
   if (a instanceof Date || b instanceof Date) {
     return a instanceof Date && b instanceof Date && Object.is(a.getTime(), b.getTime())
   }
@@ -33,7 +42,10 @@ function equalsInner(a: unknown, b: unknown, strict: boolean, seen: [object, obj
   if (a instanceof Map || b instanceof Map) {
     if (!(a instanceof Map && b instanceof Map) || a.size !== b.size) return false
     for (const [key, value] of a) {
-      if (b.has(key) === false || equalsInner(value, b.get(key), strict, nested) === false) return false
+      if (b.has(key) && equalsInner(value, b.get(key), strict, nested)) continue
+      const found = [...b].some(([otherKey, other]: [unknown, unknown]) =>
+        equalsInner(key, otherKey, strict, nested) && equalsInner(value, other, strict, nested))
+      if (found === false) return false
     }
     return true
   }
