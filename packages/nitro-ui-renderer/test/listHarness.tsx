@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, mock } from 'bun:test'
+import { mock } from 'bun:test'
 import type { ReactNode } from 'react'
 import type { RendererContextValue } from '../src/testing'
 import type { HybridObject } from 'nitro-core'
@@ -189,16 +189,7 @@ const layoutMock = new Proxy(layoutImpl, {
     return property
   },
 })
-const originalLayout = Object.getOwnPropertyDescriptor(globalThis, 'nitroLayout')
 Object.defineProperty(globalThis, 'nitroLayout', { value: layoutMock, configurable: true })
-
-afterAll(() => {
-  if (originalLayout === undefined) {
-    Reflect.deleteProperty(globalThis, 'nitroLayout')
-  } else {
-    Object.defineProperty(globalThis, 'nitroLayout', originalLayout)
-  }
-})
 mock.module('../src/hybrids', () => ({
   Application: { createView: () => new FakeView('view') },
   Label: FakeLabel,
@@ -213,6 +204,8 @@ const { List } = await import('../src/components/List/List')
 const { ListDataSource } = await import('../src/components/List/ListDataSource')
 
 function mount() {
+  // Bun loads this module once for all test files, so hooks registered here only ran for the first file.
+  created.length = 0
   const root = new FakeView('root')
   const nitroRenderer = createNitroRenderer(root)
   const counts = { portals: 0 }
@@ -257,8 +250,5 @@ function listView(): FakeListView {
   if (view instanceof FakeListView) return view
   throw new Error('Expected a native list')
 }
-
-beforeEach(() => { created.length = 0 })
-
 
 export { FakeView, FakeListView, List, ListDataSource, Text, created, fakeView, listView, mount, texts }
