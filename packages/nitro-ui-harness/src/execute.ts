@@ -6,6 +6,8 @@ export type ExecuteOptions = {
   testNamePattern: RegExp | undefined
   testTimeout: number
   onTestStart(path: string[], timeout: number): Promise<void>
+  /** Runs before each hook or test body, each of which has its own timeout. */
+  onStep(timeout: number): Promise<void>
   onTestResult(path: string[], status: TestStatus, duration: number, errors: SerializedError[]): Promise<void>
   /** Runs after each test's own `afterEach` hooks, for harness cleanup such as unmounting. */
   afterEachTest(): Promise<void>
@@ -76,6 +78,11 @@ export async function execute(root: SuiteNode, options: ExecuteOptions): Promise
     return suite.children.some((child) => child.kind === 'suite' ? runnable(child) : planned.get(child)?.status === 'run')
   }
 
+  async function step(fn: HookFunction, timeout: number, label: string) {
+    await options.onStep(timeout)
+    await withTimeout(fn, timeout, label)
+  }
+
   async function report(entry: Planned, status: TestStatus, errors: SerializedError[], duration = 0) {
     await options.onTestResult(entry.path, status, duration, errors)
   }
@@ -101,7 +108,7 @@ export async function execute(root: SuiteNode, options: ExecuteOptions): Promise
       for (const hook of suite.beforeEach) {
         if (setUp === false) break
         try {
-          await withTimeout(hook, timeout, 'beforeEach hook')
+          await step(hook, timeout, 'beforeEach hook')
         } catch (error) {
           errors.push(serializeError(error))
           setUp = false
@@ -110,7 +117,7 @@ export async function execute(root: SuiteNode, options: ExecuteOptions): Promise
     }
     if (setUp) {
       try {
-        await withTimeout(fn, timeout, 'Test')
+        await step(fn, timeout, 'Test')
         const assertionError = verifyAssertionCount()
         if (assertionError !== undefined) errors.push(serializeError(assertionError))
       } catch (error) {
@@ -120,7 +127,7 @@ export async function execute(root: SuiteNode, options: ExecuteOptions): Promise
     for (const suite of [...chain].reverse()) {
       for (const hook of [...suite.afterEach].reverse()) {
         try {
-          await withTimeout(hook, timeout, 'afterEach hook')
+          await step(hook, timeout, 'afterEach hook')
         } catch (error) {
           errors.push(serializeError(error))
         }
@@ -143,7 +150,7 @@ export async function execute(root: SuiteNode, options: ExecuteOptions): Promise
     }
     for (const hook of suite.beforeAll) {
       try {
-        await withTimeout(hook, options.testTimeout, 'beforeAll hook')
+        await step(hook, options.testTimeout, 'beforeAll hook')
       } catch (error) {
         // Jest fails every test in the group when its setup fails.
         await reportAll(suite, (entry) => entry.status === 'run' ? 'failed' : entry.status === 'todo' ? 'todo' : 'skipped', [serializeError(error)])
@@ -167,7 +174,7 @@ export async function execute(root: SuiteNode, options: ExecuteOptions): Promise
   async function runAfterAll(suite: SuiteNode) {
     for (const hook of [...suite.afterAll].reverse()) {
       try {
-        await withTimeout(hook, options.testTimeout, 'afterAll hook')
+        await step(hook, options.testTimeout, 'afterAll hook')
       } catch (error) {
         fileErrors.push(serializeError(error))
       }

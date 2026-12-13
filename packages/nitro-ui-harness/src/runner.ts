@@ -81,6 +81,7 @@ export function startHarness(files: Record<string, TestFileLoader>): void {
       testNamePattern: message.testNamePattern === null ? undefined : new RegExp(message.testNamePattern),
       testTimeout: message.testTimeout,
       onTestStart: (path, timeout) => send({ type: 'test-start', path: path, timeout: timeout }),
+      onStep: (timeout) => send({ type: 'step', timeout: timeout }),
       onTestResult: (path, status, duration, testErrors) => send({ type: 'test-result', path: path, status: status, duration: duration, errors: testErrors }),
       afterEachTest: async () => {
         restoreAllMocks()

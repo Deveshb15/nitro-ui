@@ -98,6 +98,8 @@ async function runFile({ connection, logs }: Connected, file: TestFile, options:
       currentTest = message.path
       testStart = performance.now()
       watchdog = message.timeout + watchdogMargin
+    } else if (message.type === 'step') {
+      watchdog = message.timeout + watchdogMargin
     } else if (message.type === 'test-result') {
       report.results.push(message)
       currentTest = undefined

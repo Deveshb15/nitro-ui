@@ -29,6 +29,9 @@ export type CollectedMessage = { type: 'collected'; paths: string[][] }
 /** A test started. The host waits up to its timeout before treating the app as stuck. */
 export type TestStartMessage = { type: 'test-start'; path: string[]; timeout: number }
 
+/** A hook or test body started with its own timeout, so the host restarts its wait. */
+export type StepMessage = { type: 'step'; timeout: number }
+
 export type TestResultMessage = {
   type: 'test-result'
   path: string[]
@@ -42,4 +45,4 @@ export type ConsoleMessage = { type: 'console'; level: 'log' | 'info' | 'debug' 
 /** Ends a file. `errors` holds failures outside tests, such as import errors and `afterAll` hooks. */
 export type FileDoneMessage = { type: 'file-done'; errors: SerializedError[] }
 
-export type AppMessage = HelloMessage | CollectedMessage | TestStartMessage | TestResultMessage | ConsoleMessage | FileDoneMessage
+export type AppMessage = HelloMessage | CollectedMessage | TestStartMessage | StepMessage | TestResultMessage | ConsoleMessage | FileDoneMessage
