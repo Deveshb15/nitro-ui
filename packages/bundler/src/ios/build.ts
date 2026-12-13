@@ -3,7 +3,12 @@ import { join } from 'node:path'
 import { run } from '../run'
 
 type Device = { name: string; udid: string; state: string }
-export type IOSProject = { project: string; scheme: string; target?: string }
+export type IOSProject = {
+  project: string
+  scheme: string
+  /** The application target to launch, when the scheme builds several. */
+  target: string | undefined
+}
 export type IOSBuild = { udid: string; app: string }
 
 function isDevice(value: unknown): value is Device {
@@ -17,17 +22,21 @@ function derivedDataPath(root: string) {
   return join(root, '.nitro', 'ios')
 }
 
-function xcodebuild({ project, scheme }: IOSProject, root: string, udid: string) {
+function xcodebuild({ project, scheme }: IOSProject, root: string, destination: string) {
   return [
     'xcrun', 'xcodebuild', '-quiet', '-project', project, '-scheme', scheme,
-    '-configuration', 'Debug', '-destination', `id=${udid}`,
+    '-configuration', 'Debug', '-destination', destination,
     '-derivedDataPath', derivedDataPath(root),
   ]
 }
 
-/** Asks Xcode where the scheme's application target puts its app, which need not be named after the scheme. */
-async function appPath(root: string, ios: IOSProject, udid: string, signal: AbortSignal) {
-  const response: unknown = JSON.parse(await run([...xcodebuild(ios, root, udid), '-showBuildSettings', '-json'], { signal }))
+/**
+ * Asks Xcode where the scheme's application target puts its app, which need not be named after the scheme.
+ * The path is the same for every simulator, so no simulator has to be booted.
+ */
+async function appPath(root: string, ios: IOSProject, signal: AbortSignal) {
+  const destination = 'generic/platform=iOS Simulator'
+  const response: unknown = JSON.parse(await run([...xcodebuild(ios, root, destination), '-showBuildSettings', '-json'], { signal }))
   const apps = (Array.isArray(response) ? response : []).flatMap((item: unknown) => {
     if (item == null || typeof item !== 'object' || !('target' in item) || !('buildSettings' in item)) return []
     const { target, buildSettings } = item
@@ -69,14 +78,14 @@ async function bootIPhone(signal: AbortSignal) {
 export async function buildIOS(root: string, ios: IOSProject, signal: AbortSignal): Promise<IOSBuild> {
   const device = await bootIPhone(signal)
   console.log(`Building for ${device.name}…`)
-  await run([...xcodebuild(ios, root, device.udid), 'build'], { signal })
-  return { udid: device.udid, app: await appPath(root, ios, device.udid, signal) }
+  await run([...xcodebuild(ios, root, `id=${device.udid}`), 'build'], { signal })
+  return { udid: device.udid, app: await appPath(root, ios, signal) }
 }
 
 /** Returns the last Debug build for a booted iPhone simulator without building. */
 export async function lastIOSBuild(root: string, ios: IOSProject, signal: AbortSignal): Promise<IOSBuild> {
-  const device = await bootIPhone(signal)
-  const app = await appPath(root, ios, device.udid, signal)
+  const app = await appPath(root, ios, signal)
   if (existsSync(app) === false) throw new Error('No iOS build yet. Press i to build and open the app first.')
+  const device = await bootIPhone(signal)
   return { udid: device.udid, app }
 }

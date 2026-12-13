@@ -40,6 +40,7 @@ const { values, positionals } = parseArgs({
 const [entry] = positionals
 const iosProject = values['ios-project']
 const iosScheme = values['ios-scheme']
+const iosTarget = values['ios-target']
 const reactCompilerSetting = values['react-compiler']
 const root = values.root
 const pluginsSetting = values.plugins
@@ -342,7 +343,7 @@ function reload() {
   for (const bundle of bundles.values()) broadcast(bundle, fullReload)
 }
 
-startTerminal(project, { project: iosProject, scheme: iosScheme, target: values['ios-target'] }, {
+startTerminal(project, { project: iosProject, scheme: iosScheme, target: iosTarget }, {
   reload,
   toggleDevMenu() {
     const command: DevMenuCommand = { type: 'ToggleDevMenu' }
