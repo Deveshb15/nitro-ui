@@ -174,3 +174,9 @@ test('an export that is not defined in a known form fails the build', () => {
   const code = `var value = 1;\n__export(exports, { value: () => value });`
   expect(() => plainExports('chunk.js', code, ['value'])).toThrow('Rolldown exported "value" from chunk.js in a form the release bundler doesn\'t know.')
 })
+
+test('a plugin that emits a second entry chunk fails the build instead of replacing the app entry', async () => {
+  const plugins = { root: resolve(import.meta.dir, 'fixtures/plugins'), entries: ['./entryChunkPlugin.ts'] }
+  const split = splitStaticFramework(entry, { mode: 'production', platform: 'ios', appPlugins: plugins })
+  await expect(split).rejects.toThrow('The release bundle has more than one entry chunk: app.js and plugin.js.')
+})
