@@ -164,6 +164,8 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
     hasBeenInWindow = true
     guard focusesInWindow else { return }
     focusesInWindow = false
+    // Skip an input that arrives hidden, as on Android. A hidden view can still become first responder.
+    guard sequence(first: view as UIView, next: { $0.superview }).allSatisfy({ $0.isHidden == false }) else { return }
     _ = view.becomeFirstResponder()
   }
 
