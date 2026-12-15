@@ -85,7 +85,7 @@ async function isListening(port: number) {
 }
 
 // Starts the app's test servers, or reuses one that already listens on its port, and waits until each accepts connections.
-async function startTestServers(servers: TestServer[], root: string) {
+export async function startTestServers(servers: TestServer[], root: string) {
   const processes: Bun.Subprocess[] = []
   const stop = () => {
     for (const child of processes) child.kill()

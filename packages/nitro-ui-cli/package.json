@@ -22,6 +22,7 @@
     "@types/bun": "^1.4.2"
   },
   "scripts": {
+    "test": "bun test",
     "typecheck": "tsc --project tsconfig.tools.json"
   },
   "publishConfig": {
