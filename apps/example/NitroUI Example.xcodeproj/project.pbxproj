@@ -12,10 +12,21 @@
 		B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroUIApp */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B8D1376A0000000000000009 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B85AA9E0305B1D50002C8DF6 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B85AA9E7305B1D50002C8DF6;
+			remoteInfo = "NitroUI Example";
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		B8A55E023070000000000002 /* NitroUIFramework.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = NitroUIFramework.c; sourceTree = DERIVED_FILE_DIR; };
 		B8A55E023070000000000001 /* NitroUIImages.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = NitroUIImages.xcassets; sourceTree = DERIVED_FILE_DIR; };
 		B85AA9E8305B1D50002C8DF6 /* NitroUI Example.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "NitroUI Example.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B8D1376A0000000000000002 /* NitroUI ExampleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "NitroUI ExampleUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -37,6 +48,11 @@
 			path = "NitroUI Example";
 			sourceTree = "<group>";
 		};
+		B8D1376A0000000000000003 /* NitroUI ExampleUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "NitroUI ExampleUITests";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -44,6 +60,11 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				B85AAA02305B23CA002C8DF6 /* NitroUIApp in Frameworks */,
+			);
+		};
+		B8D1376A0000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -55,6 +76,7 @@
 				B8A55E023070000000000002 /* NitroUIFramework.c */,
 				B8A55E023070000000000001 /* NitroUIImages.xcassets */,
 				B85AA9EA305B1D50002C8DF6 /* NitroUI Example */,
+				B8D1376A0000000000000003 /* NitroUI ExampleUITests */,
 				B85AA9E9305B1D50002C8DF6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,6 +85,7 @@
 			isa = PBXGroup;
 			children = (
 				B85AA9E8305B1D50002C8DF6 /* NitroUI Example.app */,
+				B8D1376A0000000000000002 /* NitroUI ExampleUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -92,6 +115,26 @@
 			productReference = B85AA9E8305B1D50002C8DF6 /* NitroUI Example.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B8D1376A0000000000000001 /* NitroUI ExampleUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B8D1376A0000000000000006 /* Build configuration list for PBXNativeTarget "NitroUI ExampleUITests" */;
+			buildPhases = (
+				B8D1376A0000000000000004 /* Sources */,
+				B8D1376A0000000000000005 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B8D1376A000000000000000A /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B8D1376A0000000000000003 /* NitroUI ExampleUITests */,
+			);
+			name = "NitroUI ExampleUITests";
+			productName = "NitroUI ExampleUITests";
+			productReference = B8D1376A0000000000000002 /* NitroUI ExampleUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -104,6 +147,10 @@
 				TargetAttributes = {
 					B85AA9E7305B1D50002C8DF6 = {
 						CreatedOnToolsVersion = 27.0;
+					};
+					B8D1376A0000000000000001 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = B85AA9E7305B1D50002C8DF6;
 					};
 				};
 			};
@@ -125,6 +172,7 @@
 			projectRoot = "";
 			targets = (
 				B85AA9E7305B1D50002C8DF6 /* NitroUI Example */,
+				B8D1376A0000000000000001 /* NitroUI ExampleUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -169,7 +217,20 @@
 				B8A55E013070000000000002 /* NitroUIFramework.c in Sources */,
 			);
 		};
+		B8D1376A0000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B8D1376A000000000000000A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B85AA9E7305B1D50002C8DF6 /* NitroUI Example */;
+			targetProxy = B8D1376A0000000000000009 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "NitroUI Example" */ = {
@@ -357,6 +418,38 @@
 			};
 			name = Release;
 		};
+		B8D1376A0000000000000007 /* Debug configuration for PBXNativeTarget "NitroUI ExampleUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CJW62Q77E7;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.margelo.NitroUI-ExampleUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "NitroUI Example";
+			};
+			name = Debug;
+		};
+		B8D1376A0000000000000008 /* Release configuration for PBXNativeTarget "NitroUI ExampleUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CJW62Q77E7;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.margelo.NitroUI-ExampleUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "NitroUI Example";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -373,6 +466,14 @@
 			buildConfigurations = (
 				B85AA9FC305B1D52002C8DF6 /* Debug configuration for PBXNativeTarget "NitroUI Example" */,
 				B85AA9FD305B1D52002C8DF6 /* Release configuration for PBXNativeTarget "NitroUI Example" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		B8D1376A0000000000000006 /* Build configuration list for PBXNativeTarget "NitroUI ExampleUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B8D1376A0000000000000007 /* Debug configuration for PBXNativeTarget "NitroUI ExampleUITests" */,
+				B8D1376A0000000000000008 /* Release configuration for PBXNativeTarget "NitroUI ExampleUITests" */,
 			);
 			defaultConfigurationName = Release;
 		};
