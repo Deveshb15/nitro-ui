@@ -6,10 +6,13 @@ import type { AppPlugins } from './plugins'
 
 export type { AppPlugins, BundlerPluginContext, BundlerPluginFactory, PluginEntry } from './plugins'
 
+export type BundleTarget = 'app' | 'widget'
 export type BundleMode = 'development' | 'production'
 
 /** Controls a {@linkcode bundle} build and its generated native resources. */
 export interface BundleOptions {
+  /** Whether the bundle runs in the app or a widget extension. Defaults to app. */
+  target?: BundleTarget
   /** Selects React's build. Defaults to development. */
   mode?: BundleMode
   /** Output directory for the generated .xcassets catalog. Replaced on each build. */
@@ -22,6 +25,8 @@ export interface BundleOptions {
   reactCompiler?: boolean
   /** The app's own bundler plugins, which run before NitroUI's. */
   appPlugins?: AppPlugins
+  /** Compiles JSX with this package's automatic runtime instead of React's, for example `nitro-ui-widgets`. */
+  jsxImportSource?: string
 }
 
 // The dev server sends this before the app bundle.

@@ -136,6 +136,9 @@ for (const item of packages) {
     case 'nitro-ui-glass':
       files.push('Package.swift', 'ios', 'android', 'nitrogen/generated')
       break
+    case 'nitro-ui-widgets':
+      files.push('Package.swift', 'ios', 'extension', 'nitrogen/generated')
+      break
     case 'nitro-ui-layout':
       // This package exposes generated declarations rather than a JavaScript entry.
       files.splice(0, 1)

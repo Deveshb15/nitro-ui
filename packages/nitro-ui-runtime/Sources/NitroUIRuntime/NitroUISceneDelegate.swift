@@ -26,6 +26,11 @@ open class NitroUISceneDelegate: UIResponder, UIWindowSceneDelegate {
   open func sceneDidDisconnect(_ scene: UIScene) {
     guard let windowScene = scene as? UIWindowScene else { return }
     NitroUIAppDelegate.devLoader?.unbind(from: windowScene)
+    // The runtime outlives the scene, and a scene that connects again mounts a new window.
+    if let window {
+      RegisterRootCallback.onSceneDisconnected(window)
+    }
+    window = nil
   }
 
   func mountRoot(in scene: UIWindowScene) {

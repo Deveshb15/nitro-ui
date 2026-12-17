@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Connected, Update } from '../src/protocol'
@@ -7,6 +8,9 @@ type ServerMessage = Connected | Update
 
 const devServerPath = resolve(import.meta.dir, '../src/dev.ts')
 const dependencySource = (value: string) => `export const value = ${JSON.stringify(value)}\nimport.meta.hot.accept()\n`
+// The bundler only hashes and sends a font's bytes, so they don't need to form a valid font.
+const fontData = Uint8Array.from({ length: 64 }, (_, index) => (index * 37 + 11) % 256)
+const fontName = `nitro_font_${createHash('sha256').update('ttf').update(fontData).digest('hex')}`
 
 let app: string
 let dependency: string
@@ -19,10 +23,12 @@ beforeAll(async () => {
   await mkdir(join(app, 'src'))
   const entry = join(app, 'src/index.ts')
   dependency = join(app, 'src/dependency.ts')
+  await writeFile(join(app, 'src/font.ttf'), fontData)
   await writeFile(entry, [
-    "import { Platform } from 'react-nitro-core'",
+    "import { Platform } from 'nitro-ui-core'",
     "import { value } from './dependency'",
-    "globalThis.devServerTest = [value, Platform.select({ ios: 'ios-value', android: 'android-value' })]",
+    "import font from './font.ttf'",
+    "globalThis.devServerTest = [value, Platform.select({ ios: 'ios-value', android: 'android-value' }), font]",
   ].join('\n'))
   await writeFile(dependency, dependencySource('before'))
 
@@ -36,6 +42,9 @@ beforeAll(async () => {
     process.execPath, devServerPath, entry,
     '--ios-project', join(app, 'ios/App.xcodeproj'),
     '--ios-scheme', 'App',
+    '--react-compiler', 'true',
+    '--root', app,
+    '--plugins', '[]',
   ], {
     cwd: app,
     env: { ...process.env, NITRO_DEV_SERVER_URL: url },
@@ -43,7 +52,7 @@ beforeAll(async () => {
     stdout: 'pipe',
     stderr: 'inherit',
   })
-  await printed(server.stdout, `React Nitro waiting on ${url}`)
+  await printed(server.stdout, `NitroUI waiting on ${url}`)
 }, 30000)
 
 afterAll(async () => {
@@ -95,6 +104,17 @@ test('serves each platform its own app bundle', async () => {
   expect(android).not.toContain('ios-value')
 }, 15000)
 
+test('serves an imported font from /assets instead of putting its bytes in the bundle', async () => {
+  const bundle = await fetch(`${url}/app.js?platform=ios`).then(response => response.text())
+  expect(bundle).toContain(fontName)
+  expect(bundle).not.toContain(Array.from(fontData).join(','))
+
+  const response = await fetch(`${url}/assets/${fontName}`)
+  expect(response.status).toBe(200)
+  expect(response.headers.get('content-type')).toBe('font/ttf')
+  expect(new Uint8Array(await response.arrayBuffer())).toEqual(fontData)
+}, 15000)
+
 test('rejects an app bundle request without a platform', async () => {
   const response = await fetch(`${url}/app.js`)
   expect(response.status).toBe(400)
@@ -117,6 +137,58 @@ test('sends a patch after a file changes, then a syntax error', async () => {
     const response = await fetch(`${url}/app.js?platform=ios`)
     expect(response.status).toBe(500)
     expect(await response.json()).toMatchObject({ type: 'BuildError', title: 'Syntax Error' })
+  } finally {
+    socket.close()
+  }
+}, 15000)
+
+test('reports an import that cannot be resolved, until it is removed', async () => {
+  const socket = new WebSocket(`${url.replace('http:', 'ws:')}/hmr?platform=android`)
+  try {
+    await nextMessage(socket, 'Connected')
+    socket.send('ready:app')
+
+    const failure = nextMessage(socket, 'BuildError')
+    await writeFile(dependency, "import { readFile } from 'node:fs'\nexport const value = readFile\n")
+    expect((await failure).message).toContain("Could not resolve 'node:fs' in src/dependency.ts\n    at compile (nitro:///")
+
+    const broken = await fetch(`${url}/app.js?platform=android`)
+    expect(broken.status).toBe(500)
+    expect(await broken.json()).toMatchObject({ type: 'BuildError', title: 'Build Error' })
+
+    const reload = nextMessage(socket, 'FullReload')
+    await writeFile(dependency, dependencySource('resolved'))
+    await reload
+    const fixed = await fetch(`${url}/app.js?platform=android`)
+    expect(fixed.status).toBe(200)
+    expect(await fixed.text()).toContain('resolved')
+  } finally {
+    socket.close()
+  }
+}, 15000)
+
+test('still builds a require of a missing module inside a try block', async () => {
+  await writeFile(dependency, "let fs\ntry { fs = require('node:fs') } catch {}\nexport const value = fs\n")
+  // The previous build may still be current, so wait for the one with this change.
+  let code = ''
+  while (!code.includes('node:fs')) {
+    await Bun.sleep(20)
+    const response = await fetch(`${url}/app.js?platform=android`)
+    expect(response.status).toBe(200)
+    code = await response.text()
+  }
+}, 15000)
+
+test('recommends react-native-quick-crypto for an import of crypto, with its source location', async () => {
+  const socket = new WebSocket(`${url.replace('http:', 'ws:')}/hmr?platform=android`)
+  try {
+    await nextMessage(socket, 'Connected')
+    socket.send('ready:app')
+    const failure = nextMessage(socket, 'BuildError')
+    await writeFile(dependency, "import { createHash } from 'crypto'\nexport const value = createHash\n")
+    const [advice, location] = (await failure).message.split('\n')
+    expect(advice).toContain('src/dependency.ts imports `crypto`, but NitroUI has no built-in crypto module. We recommend react-native-quick-crypto')
+    expect(location).toStartWith('    at compile (nitro:///')
   } finally {
     socket.close()
   }

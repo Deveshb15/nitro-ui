@@ -84,6 +84,12 @@ namespace NitroUIRenderer { class EncodedImageData; }
 namespace NitroUIRenderer { class HybridImageFactorySpec_cxx; }
 // Forward declaration of `Color` to properly resolve imports.
 namespace NitroUIRenderer { class Color; }
+// Forward declaration of `SymbolWeight` to properly resolve imports.
+namespace NitroUIRenderer { class SymbolWeight; }
+// Forward declaration of `SymbolScale` to properly resolve imports.
+namespace NitroUIRenderer { class SymbolScale; }
+// Forward declaration of `SymbolOptions` to properly resolve imports.
+namespace NitroUIRenderer { class SymbolOptions; }
 // Forward declaration of `HybridImageLoaderSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridImageLoaderSpec_cxx; }
 // Forward declaration of `HybridImageViewSpec_cxx` to properly resolve imports.
@@ -294,6 +300,7 @@ namespace margelo::nitro::renderer::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridFontsSpec_(const std::shared_ptr<HybridObject>& value);
+  using Result_bool = Result<bool, margelo::nitro::renderer::swift_bridge::ResultTag>;
   using std__shared_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridLongPressGestureRecognizerSpecSwift>;
   using std__weak_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridLongPressGestureRecognizerSpecSwift>;
   inline std__weak_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_& value) {
@@ -303,7 +310,6 @@ namespace margelo::nitro::renderer::swift_bridge {
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::renderer::HybridGestureRecognizerSpecSwift> upcast_LongPressGestureRecognizer_to_GestureRecognizer(const std__shared_ptr_margelo__nitro__renderer__HybridLongPressGestureRecognizerSpec_& value);
   using Promise_bool = Promise<bool>;
-  using Result_bool = Result<bool, margelo::nitro::renderer::swift_bridge::ResultTag>;
   using Callback_bool___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx = Callback<bool(const ::NitroUIRenderer::HybridLongPressGestureRecognizerSpec_cxx&, const ::NitroUIRenderer::HybridViewSpec_cxx&)>;
   Result<bool, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_bool___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(const Callback_bool___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1) noexcept;
   Promise<bool> callAsync_Callback_bool___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx(const Callback_bool___NitroUIRenderer__HybridLongPressGestureRecognizerSpec_cxx___NitroUIRenderer__HybridViewSpec_cxx& callback, const void* NON_NULL param0, const void* NON_NULL param1);

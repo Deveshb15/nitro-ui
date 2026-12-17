@@ -27,4 +27,10 @@ public struct RegisterRootCallback {
     let hybridWindow = try onSceneCreated.callSync(hybridWindowScene)
     return hybridWindow.window
   }
+
+  /// Tells JavaScript that the window of a disconnected scene is gone, so its React root unmounts.
+  public static func onSceneDisconnected(_ window: UIWindow) {
+    let window = window as? SplashScreenWindow
+    window?.close()
+  }
 }

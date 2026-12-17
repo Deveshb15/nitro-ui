@@ -10,9 +10,8 @@ bun add nitro-mmkv
 
 Rebuild the native app after installation. The starter runs `nitro-ui prepare`
 during installation to discover the module from `package.json`.
-On iOS, the generated `NitroUIApp` Swift package links and
-registers the module when the app calls `nitroUIRegisterAppModules()` at
-startup, as in the starter project.
+On iOS, the generated `NitroUIApp` Swift package links the module and adds it to
+`.installed`, which the starter project's `AppDelegate` passes to the runtime.
 
 On Android, `NitroActivity` initializes MMKV before the JavaScript bundle runs.
 If you host the runtime outside `NitroActivity`, call

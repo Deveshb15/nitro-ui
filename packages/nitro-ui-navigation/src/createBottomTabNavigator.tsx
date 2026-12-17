@@ -7,23 +7,23 @@ import {
 } from '@react-navigation/core'
 import { TabActions, TabRouter, type TabActionHelpers, type TabNavigationState, type TabRouterOptions } from '@react-navigation/routers'
 import { useLayoutEffect, useState } from 'react'
-import { useRootContext } from 'nitro-ui-renderer'
+import { throwUnbundledMaterialSymbol, useRootContext } from 'nitro-ui-renderer'
 import { NativeTabsHost } from './NativeTabsHost'
 import { StackScreen } from './StackScreen'
 import type { TabBarImage } from './specs/NavigationScreen.nitro'
 import { NavigationTabs } from './specs/NavigationTabs.nitro'
 import type { TabNavigationOptions } from './TabNavigationOptions'
-import type { TabNavigationProp } from './TabNavigationProp'
+import type { TabNavigationEventMap, TabNavigationProp } from './TabNavigationProp'
 
 type NavigatorProps = DefaultNavigatorOptions<
   ParamListBase, undefined, TabNavigationState<ParamListBase>,
-  TabNavigationOptions, {}, TabNavigationProp<ParamListBase>
+  TabNavigationOptions, TabNavigationEventMap, TabNavigationProp<ParamListBase>
 > & TabRouterOptions
 
 function BottomTabNavigator(props: NavigatorProps) {
   const { state, navigation, descriptors, render } = useNavigationBuilder<
     TabNavigationState<ParamListBase>, TabRouterOptions,
-    TabActionHelpers<ParamListBase>, TabNavigationOptions, {}
+    TabActionHelpers<ParamListBase>, TabNavigationOptions, TabNavigationEventMap
   >(TabRouter, props)
   const parent = useRootContext()
   const [tabs] = useState(() => new NavigationTabs())
@@ -31,6 +31,11 @@ function BottomTabNavigator(props: NavigatorProps) {
   useLayoutEffect(() => {
     tabs.attachTo(parent)
     const subscription = tabs.addOnTabSelectedListener((index) => {
+      const pressed = navigation.getState().routes[index]
+      if (pressed === undefined) {
+        throw new Error(`Missing route for tab ${index}`)
+      }
+      navigation.emit({ type: 'tabPress', target: pressed.key })
       navigation.dispatch((current) => {
         const route = current.routes[index]
         if (route === undefined) {
@@ -66,6 +71,8 @@ function BottomTabNavigator(props: NavigatorProps) {
     let tabBarImage: TabBarImage | undefined
     let tabBarSFSymbol: string | undefined
     if (icon !== undefined && 'sfSymbol' in icon) tabBarSFSymbol = icon.sfSymbol
+    // The build replaces Material Symbol sources with images, so this only reports a missing bundler plugin.
+    else if (icon !== undefined && 'materialSymbol' in icon) throwUnbundledMaterialSymbol(icon)
     else tabBarImage = icon
     const badge = descriptor.options.tabBarBadge?.toString()
     return (
@@ -83,7 +90,7 @@ type TabTypeBag<ParamList extends ParamListBase> = {
   NavigatorID: undefined
   State: TabNavigationState<ParamList>
   ScreenOptions: TabNavigationOptions
-  EventMap: {}
+  EventMap: TabNavigationEventMap
   NavigationList: { [RouteName in keyof ParamList]: TabNavigationProp<ParamList, RouteName> }
   Navigator: typeof BottomTabNavigator
 }

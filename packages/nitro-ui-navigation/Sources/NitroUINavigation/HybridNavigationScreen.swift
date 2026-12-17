@@ -112,10 +112,7 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
   private func updateHeaderTint() throws {
     let controller = viewController.viewController
     if let headerTintColor {
-      guard let rgba = UInt32(exactly: headerTintColor) else {
-        throw RuntimeError("Invalid header tint color.")
-      }
-      let color = UIColor(rgba: rgba)
+      let color = try UIColor(rgba: headerTintColor)
       let appearance = UINavigationBarAppearance()
       appearance.titleTextAttributes = [.foregroundColor: color]
       appearance.largeTitleTextAttributes = [.foregroundColor: color]

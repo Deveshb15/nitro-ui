@@ -3,7 +3,8 @@ import { Platform } from 'nitro-ui-core'
 import { DevBundles, DevErrors, DevLoadingView, DevMenu, DevToast } from 'nitro-ui-dev'
 import { WebSocket } from 'nitro-networking'
 import { Application } from 'nitro-ui-renderer/hybrids'
-import type { Connected, DevMenuCommand, Update } from '../protocol'
+import { addConsoleOutputListener } from 'nitro-ui-runtime/internal'
+import type { ConsoleLog, Connected, DevMenuCommand, Update } from '../protocol'
 import { installErrors } from './errors'
 import { createHMR } from './hmr'
 
@@ -25,7 +26,18 @@ let switchingServer = false
 let resumeServer: () => void
 let disconnectServer: (() => void) | undefined
 let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+let logSocket: WebSocket
+let logs = Promise.resolve()
 const disposeErrors = installErrors(serverURL)
+
+// Copies console output to the dev server terminal, in order.
+addConsoleOutputListener((level, message) => {
+  const log: ConsoleLog = { level: level, message: message }
+  const payload = JSON.stringify(log)
+  const socket = logSocket
+  // A closed socket rejects the send. The line is still in the device log.
+  logs = logs.then(() => socket.send(payload)).catch(() => {})
+})
 
 function cleanup() {
   disposeErrors()
@@ -88,6 +100,7 @@ function hideLauncher() {
 function connect(reconnecting = false) {
   reconnectTimer = undefined
   const socket = new WebSocket(`${serverURL.replace(/^http/, 'ws')}/hmr?platform=${Platform.OS}`)
+  logSocket = socket
   let active = true
   const held: (Update | Connected)[] = []
   disconnectServer = disconnect

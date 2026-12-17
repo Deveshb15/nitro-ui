@@ -3,7 +3,7 @@ import { runHarness, type RunSummary } from 'nitro-ui-harness/host'
 import { z } from 'zod'
 import { readAppConfig } from './appConfig'
 import { buildAndroidApp, deviceOutput, findAdb, launcherActivity } from './buildAndroid'
-import { buildIOSApp } from './buildIOS'
+import { buildIOSApp, findIOSDevice, localHostName } from './buildIOS'
 
 const platformSchema = z.enum(['ios', 'android'])
 const millisecondsSchema = z.coerce.number().int().positive()
@@ -26,7 +26,9 @@ async function selectSimulator(requested: string | undefined, root: string) {
   const output = await deviceOutput(['xcrun', 'simctl', 'list', 'devices', 'available', '--json'], root)
   const contents: unknown = JSON.parse(output)
   const { devices } = simulatorsSchema.parse(contents)
-  const simulators = Object.values(devices).flat()
+  const simulators = Object.entries(devices)
+    .filter(([runtime]) => runtime.includes('SimRuntime.iOS-'))
+    .flatMap(([, runtimeDevices]) => runtimeDevices)
   if (requested !== undefined) {
     const matches = simulators.filter((device) => device.udid === requested || device.name === requested)
     const [device] = matches
@@ -130,9 +132,24 @@ export async function test(options: {
   const ignored = [resolve(root, config.ios.project), resolve(root, config.android.project), resolve(root, '.nitro')]
   let launch: (serverURL: string, port: number) => Promise<void>
 
-  if (platform === 'ios') {
+  const iPhone = platform === 'ios' && options.device !== undefined ? await findIOSDevice(options.device, root) : undefined
+  if (iPhone?.physical === true) {
+    if (config.harness.servers.length > 0) {
+      throw new Error('An iPhone can\'t reach the test servers in app.json, because they listen on the Mac\'s localhost. Run these tests on a simulator.')
+    }
+    const app = await buildIOSApp({ root: root, release: false, device: iPhone, build: build })
+    await quiet(['xcrun', 'devicectl', 'device', 'install', 'app', '--device', iPhone.udid, app.path], root)
+    const host = await localHostName(root)
+    launch = async (_, port) => {
+      // The iPhone reaches the harness server through the Mac's name on the local network.
+      await quiet([
+        'xcrun', 'devicectl', 'device', 'process', 'launch', '--terminate-existing', '--device', iPhone.udid, app.bundleIdentifier,
+        '--', '-NitroUIDevServerURL', `http://${host}:${port}`, '-NitroUITestRun', 'YES',
+      ], root)
+    }
+  } else if (platform === 'ios') {
     const device = await selectSimulator(options.device, root)
-    const app = await buildIOSApp({ root: root, release: false, device: device, build: build })
+    const app = await buildIOSApp({ root: root, release: false, device: { udid: device, physical: false }, build: build })
     await quiet(['xcrun', 'simctl', 'install', device, app.path], root)
     launch = async (serverURL) => {
       // The dev launcher opens a server passed as this launch argument instead of showing its list, and saves nothing for a test run.

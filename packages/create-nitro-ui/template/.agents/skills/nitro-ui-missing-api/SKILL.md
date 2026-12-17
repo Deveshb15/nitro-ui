@@ -1,6 +1,6 @@
 ---
 name: nitro-ui-missing-api
-description: Use when NitroUI seems to be missing a feature, component prop, or API that an app needs.
+description: Use when NitroUI seems to be missing a feature, component prop, or API that an app needs, including JavaScript globals and Node modules such as crypto.
 ---
 
 Run this command from the app root to locate the installed CLI package.

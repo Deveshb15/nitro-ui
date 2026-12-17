@@ -4,22 +4,26 @@ import { dev, type DevEngine } from 'rolldown/experimental'
 import launchEditor from 'launch-editor'
 import { devServerDefine } from './buildOptions'
 import { bundleDevClient } from './bundle'
+import { clientRuntime } from './clientRuntime'
 import { inlinePlatform, type BundlePlatform } from './inlinePlatform'
+import { missingCrypto } from './missingCrypto'
 import { nativeAssets, type DevServerAssets } from './nativeAssets'
 import { optimizeNitroReexports } from './optimizeNitroReexports'
 import { appPlugins, parsePluginEntries, type AppPlugins } from './plugins'
 import { reactCompiler } from './reactCompiler'
+import { resolveOptions } from './resolveOptions'
 import { devServerPort } from './config'
-import type { BuildError, Connected, DevMenuCommand, Update } from './protocol'
+import type { BuildError, ConsoleLog, Connected, DevMenuCommand, Update } from './protocol'
 import { startTerminal } from './terminal'
 import { refreshPlugin } from './refreshPlugin'
+import { shareMemoCache } from './shareMemoCache'
 import { basename, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { SourceMaps } from './sourceMaps'
 
 type BundleState = { code: string | Promise<BuildError>; clients: Map<string, ServerWebSocket<Client>> }
 type PlatformBundle = BundleState & { engine: Promise<DevEngine> }
-type Client = { id: string; bundle: PlatformBundle; ready: boolean; updates: Update[] }
+type Client = { id: string; platform: BundlePlatform; bundle: PlatformBundle; ready: boolean; updates: Update[] }
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -48,7 +52,7 @@ const plugins: AppPlugins = { root: root, entries: parsePluginEntries(pluginsSet
 // The app's root, not the entry's grandparent: app.json can put a custom entry anywhere below it.
 const project = resolve(root)
 const sourceMaps = new SourceMaps(project)
-const assets: DevServerAssets = { images: new Map() }
+const assets: DevServerAssets = { images: new Map(), fonts: new Map() }
 // Each platform gets its own bundle, so `Platform.select` keeps only that platform's value.
 const bundles = new Map<BundlePlatform, PlatformBundle>()
 const fullReload: Update = { type: 'FullReload' }
@@ -65,29 +69,15 @@ function broadcast(bundle: BundleState, update: Update) {
   for (const socket of bundle.clients.values()) sendUpdate(socket, update)
 }
 
-// The dev client installs the runtime before app.js runs, so a second copy would replace its console.
-const clientRuntime: Plugin = {
-  name: 'client-runtime',
-  resolveId(source) {
-    return source === 'nitro-ui-runtime' ? '\0client-runtime' : null
-  },
-  load(id) {
-    return id === '\0client-runtime' ? '' : null
-  },
-}
-
 const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
   const engine = await dev({
     input: entry,
     plugins: [
-      clientRuntime, appPlugins(plugins, platform, 'development'),
-      inlinePlatform(platform), nativeAssets(entry, { devServer: assets }), optimizeNitroReexports(), reactTransform,
+      clientRuntime, appPlugins(plugins, platform, 'development'), missingCrypto(project),
+      inlinePlatform(platform), nativeAssets(entry, { devServer: assets }), optimizeNitroReexports(), reactTransform, shareMemoCache(),
     ],
     platform: 'neutral',
-    resolve: {
-      conditionNames: ['nitro-ui'],
-      mainFields: ['module', 'main'],
-    },
+    resolve: resolveOptions(platform),
     onLog(level, log, handler) {
       // Rolldown would otherwise turn it into a missing global at runtime.
       handler(log.code === 'UNRESOLVED_IMPORT' ? 'error' : level, log)
@@ -198,12 +188,14 @@ const server = serve<Client>({
       const engine = await bundle.engine
       const id = crypto.randomUUID()
       await engine.registerClient(id)
-      if (server.upgrade(request, { data: { id, bundle, ready: false, updates: [] } }) === true) return
+      if (server.upgrade(request, { data: { id, platform, bundle, ready: false, updates: [] } }) === true) return
       await engine.removeClient(id)
       return new Response('WebSocket upgrade failed', { status: 400 })
     }
     if (url.pathname.startsWith('/assets/')) {
       const name = url.pathname.slice('/assets/'.length)
+      const font = assets.fonts.get(name)
+      if (font !== undefined) return new Response(font.data, { headers: { 'Content-Type': `font/${font.format}` } })
       const image = assets.images.get(name)
       if (image === undefined) return new Response(`No image named ${name}`, { status: 404 })
       // The app loads it at scale 1, so the smallest file shows at the right size.
@@ -246,6 +238,11 @@ const server = serve<Client>({
       socket.send(payload)
     },
     async message(socket, message) {
+      // Console output arrives as JSON. The other messages are plain text.
+      if (typeof message === 'string' && message.startsWith('{')) {
+        const log: ConsoleLog = JSON.parse(message)
+        return console.log(`[JS ${socket.data.platform}] ${log.level}: ${log.message}`)
+      }
       const bundle = socket.data.bundle
       const engine = await bundle.engine
       if (message === 'ready:app' || message === 'ready:empty') {

@@ -43,8 +43,14 @@ Each registered screen gets a tab. Its contents mount when the user first opens 
 | `initialRouteName` | Route name | Select the first route to open. Defaults to the first declared route. |
 | `backBehavior` | `BackBehavior` | Select how Back moves between tabs. Choose `firstRoute` (default), `initialRoute`, `order`, `history`, `fullHistory`, or `none`. |
 | `screenOptions` | `TabNavigationOptions` or callback | Set defaults for all screens. A callback receives the route, navigation and theme. [Tab screen options](/docs/navigation/components/tab-screen#screen-options) |
-| `screenListeners` | Listeners or callback | Subscribe to screen events, such as `focus`, `blur`, `state`, and `beforeRemove`. |
+| `screenListeners` | Listeners or callback | Subscribe to screen events, such as `tabPress`, `focus`, `blur`, `state`, and `beforeRemove`. [Events](#events) |
 | `layout` | Render callback | Wrap the navigator’s children with access to its state, navigation and screen descriptors. |
 | `screenLayout` | Render callback | Wrap the content of each screen. |
 | `UNSTABLE_router` | Router callback | Return overrides for the underlying router. |
 | `UNSTABLE_routeNamesChangeBehavior` | `'firstMatch'` or `'lastUnhandled'` | Choose how to resolve navigation state when the set of available route names changes. Defaults to `firstMatch`. |
+
+## Events
+
+| Event | Fires when |
+| --- | --- |
+| `tabPress` | The user taps a tab in the tab bar, including the tab that is already open. It fires after the tab bar has switched, so it can't be prevented. Switching tabs from code, such as with `navigation.jumpTo()`, doesn't emit it. |

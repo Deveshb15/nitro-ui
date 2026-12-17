@@ -1,11 +1,14 @@
 import type { InputOptions } from 'rolldown'
 import type { BundleMode, BundleOptions } from './bundle'
 import { inlinePlatform } from './inlinePlatform'
-import { nativeAssets } from './nativeAssets'
+import { missingCrypto } from './missingCrypto'
+import { androidResources, nativeAssets } from './nativeAssets'
 import { optimizeNitroReexports } from './optimizeNitroReexports'
 import { appPlugins } from './plugins'
 import { reactCompiler } from './reactCompiler'
 import { removeRuntimeImports } from './removeRuntimeImports'
+import { resolveOptions } from './resolveOptions'
+import { shareMemoCache } from './shareMemoCache'
 
 // Selects React's development or production build.
 function define(mode: BundleMode) {
@@ -31,19 +34,17 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
   const mode = options.mode ?? 'development'
   const development = mode === 'development'
   const assets = nativeAssets(entry, { assetCatalog: options.assetCatalog, androidAssetsDirectory: options.androidAssetsDirectory })
-  const plugins = options.platform === undefined ? [assets, optimizeNitroReexports()] : [inlinePlatform(options.platform), assets, optimizeNitroReexports()]
+  const resources = androidResources(options.androidAssetsDirectory)
+  const plugins = options.platform === undefined ? [assets, resources, optimizeNitroReexports()] : [inlinePlatform(options.platform), assets, resources, optimizeNitroReexports()]
   const compiler = options.reactCompiler === false ? [] : [reactCompiler({ development: development })]
   return {
     input: entry,
-    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
+    plugins: [appPlugins(options.appPlugins, options.platform, mode, options.target), missingCrypto(options.appPlugins?.root ?? process.cwd()), ...plugins, ...compiler, shareMemoCache(), removeRuntimeImports()],
     platform: 'neutral',
-    resolve: {
-      conditionNames: ['nitro-ui'],
-      mainFields: ['module', 'main'],
-    },
+    resolve: resolveOptions(options.platform),
     transform: {
       define: define(mode),
-      jsx: { runtime: 'automatic', development: development },
+      jsx: { runtime: 'automatic', development: development, importSource: options.jsxImportSource },
     },
     onLog(level, log, handler) {
       // Rolldown would otherwise turn it into a missing global at runtime.

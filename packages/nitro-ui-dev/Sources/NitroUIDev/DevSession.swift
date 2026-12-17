@@ -7,7 +7,8 @@ import NitroUIRuntime
 public final class DevSession {
   public static let shared = DevSession()
 
-  private var runtime = JSRuntime()
+  private var runtime: JSRuntime?
+  private var modules: [RuntimeModule] = []
   private var loadTask: Task<Void, Never>?
   private var loadGeneration = 0
   private var onAppLoaded: (() -> Void)?
@@ -20,10 +21,11 @@ public final class DevSession {
   private init() {}
 
   public func handleMemoryPressure() {
-    runtime.handleMemoryPressure()
+    runtime?.handleMemoryPressure()
   }
 
-  public func showLauncher(onAppLoaded: @escaping () -> Void) {
+  public func showLauncher(modules: [RuntimeModule], onAppLoaded: @escaping () -> Void) {
+    self.modules = modules
     self.onAppLoaded = onAppLoaded
     loadTask?.cancel()
     loadGeneration += 1
@@ -47,7 +49,7 @@ public final class DevSession {
           return
         }
         guard let base = URL(string: serverURL) else { throw URLError(.badURL) }
-        let next = JSRuntime()
+        let next = JSRuntime(modules: modules)
         let client: URL
         let fromCache: Bool
         switch load {
@@ -64,7 +66,7 @@ public final class DevSession {
         } catch {
           DevBundleLoader.discard(load)
           ErrorSheet.shared.showLoadError(error.localizedDescription, title: "Dev Client Error")
-          showLauncher(onAppLoaded: onAppLoaded ?? {})
+          showLauncher(modules: modules, onAppLoaded: onAppLoaded ?? {})
           return
         }
         guard Task.isCancelled == false, generation == loadGeneration else {
@@ -100,7 +102,7 @@ public final class DevSession {
       } catch {
         guard Task.isCancelled == false, generation == self.loadGeneration else { return }
         ErrorSheet.shared.showLoadError(error.localizedDescription, title: "Dev Server Error")
-        showLauncher(onAppLoaded: onAppLoaded ?? {})
+        showLauncher(modules: modules, onAppLoaded: onAppLoaded ?? {})
       }
     }
   }

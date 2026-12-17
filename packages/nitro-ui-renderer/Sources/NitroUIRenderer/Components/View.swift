@@ -67,14 +67,7 @@ public extension View {
   }
 
   func setBackgroundColor(color: Double?) throws {
-    guard let color else {
-      view.backgroundColor = nil
-      return
-    }
-    guard let rgba = UInt32(exactly: color) else {
-      throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
-    }
-    view.backgroundColor = UIColor(rgba: rgba)
+    view.backgroundColor = try color.map(UIColor.init(rgba:))
   }
 
   var opacity: Double {
@@ -112,15 +105,8 @@ public extension View {
   }
   
   func setBorderColor(color: Double?) throws {
-    guard let color else {
-      styledContent.layer.borderColor = nil
-      return;
-    }
-    
-    guard let rgba = UInt32(exactly: color) else {
-      throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
-    }
-    styledContent.layer.borderColor = UIColor(rgba: rgba).cgColor
+    let uiColor = try color.map(UIColor.init(rgba:))
+    styledContent.layer.borderColor = uiColor?.cgColor
   }
   
   var cornerRadius: Double {

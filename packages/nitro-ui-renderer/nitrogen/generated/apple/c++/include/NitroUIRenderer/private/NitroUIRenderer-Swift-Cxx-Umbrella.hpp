@@ -82,6 +82,9 @@
 #include <NitroUIRenderer/private/EncodedImageData-Swift.hpp>
 #include <NitroUIRenderer/private/HybridImageFactorySpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/Color-Swift.hpp>
+#include <NitroUIRenderer/private/SymbolWeight-Swift.hpp>
+#include <NitroUIRenderer/private/SymbolScale-Swift.hpp>
+#include <NitroUIRenderer/private/SymbolOptions-Swift.hpp>
 #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridImageViewSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/ImageResource-Swift.hpp>

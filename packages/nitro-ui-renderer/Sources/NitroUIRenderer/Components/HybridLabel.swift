@@ -108,9 +108,7 @@ final class HybridLabel: HybridLabelSpec {
     guard let lines = Int(exactly: numberOfLines), lines >= 0 else {
       throw RuntimeError("numberOfLines must be a nonnegative integer.")
     }
-    guard let rgba = UInt32(exactly: color) else {
-      throw RuntimeError("Text color must be an integer in 0xRRGGBBAA format.")
-    }
+    let textColor = try UIColor(rgba: color)
     if let lineHeight {
       guard lineHeight.isFinite && lineHeight > 0 else {
         throw RuntimeError("lineHeight must be a positive, finite number.")
@@ -123,13 +121,12 @@ final class HybridLabel: HybridLabelSpec {
     }
 
     let resolvedFont: UIFont
-    if let font {
-      resolvedFont = try AssetFonts.load(name: font, size: fontSize)
+    if let font, let loaded = try AssetFonts.load(name: font, size: fontSize, label: self) {
+      resolvedFont = loaded
     } else {
       let weight = fontWeight.toUIFontWeight()
       resolvedFont = UIFont.systemFont(ofSize: fontSize, weight: weight)
     }
-    let textColor = UIColor(rgba: rgba)
 
     switch iosRenderer {
     case .label:
@@ -162,6 +159,17 @@ final class HybridLabel: HybridLabelSpec {
       showLine(style: style)
     }
     needsTextUpdate = false
+  }
+
+  /// Shows the downloaded font and lays the text out again, or reports why the font never arrived.
+  func fontSettled() {
+    needsTextUpdate = true
+    do {
+      try afterUpdate()
+    } catch {
+      UIErrorHandler.report(error)
+    }
+    invalidateLayout()
   }
 
   /// Shows `content` as the `core-text` line and requests layout when the line's size changed.

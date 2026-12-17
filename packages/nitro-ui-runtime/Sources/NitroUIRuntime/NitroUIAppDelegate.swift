@@ -4,14 +4,21 @@ public import UIKit
 /// Runs the app's JavaScript and reloads it in a new runtime.
 open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor RuntimeReloadableAppDelegate {
   public static var devLoader: (any DevLoader)?
-  private lazy var runtime = JSRuntime()
+
+  /// The native code the app's JavaScript can use. Override it to add your own:
+  /// `.app + .installed` has NitroUI's modules and every native library the CLI found.
+  open var runtimeModules: [RuntimeModule] {
+    return .app
+  }
+
+  private lazy var runtime = JSRuntime(modules: runtimeModules)
 
   open func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     if let devLoader = Self.devLoader {
-      devLoader.showLauncher { [weak self] in self?.mountRoots() }
+      devLoader.showLauncher(modules: runtimeModules) { [weak self] in self?.mountRoots() }
     } else {
       runJavaScript()
     }
@@ -38,10 +45,10 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
     // JavaScript calls this, so the old runtime is replaced after the call returns.
     DispatchQueue.main.async {
       if let devLoader = Self.devLoader {
-        devLoader.showLauncher { [weak self] in self?.mountRoots() }
+        devLoader.showLauncher(modules: self.runtimeModules) { [weak self] in self?.mountRoots() }
         return
       }
-      self.runtime = JSRuntime()
+      self.runtime = JSRuntime(modules: self.runtimeModules)
       self.runJavaScript()
       self.mountRoots()
     }

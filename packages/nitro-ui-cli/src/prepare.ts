@@ -1,13 +1,14 @@
 import { rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { readAppConfig } from './appConfig'
-import { writeAppPackage } from './appPackage'
+import { writeAppPackage, type AppWidgets } from './appPackage'
 import { directoryExists, writeChanged } from './files'
 import { linkNativePackages } from './linkNativePackages'
 import { discoverModules, generateModules, linkIOSModules, linkSwiftPackage, type NativeModule } from './nativeModules'
 import { packageDirectory } from './packageDirectory'
 import { prepareAndroid } from './prepareAndroid'
 import { upgradeStatus } from './upgrade'
+import { findWidgetFiles, findWidgetNativeDependencies, readWidgetDeclarations } from './widgets'
 
 export async function prepare(root: string, clean: boolean): Promise<void> {
   const config = await readAppConfig(root)
@@ -32,7 +33,19 @@ export async function prepare(root: string, clean: boolean): Promise<void> {
     const linkedProvider = join(nativeDirectory, 'layout-provider')
     await linkSwiftPackage(linkedProvider, provider, true)
     await linkIOSModules(root, iosModules)
-    await writeAppPackage(root, iosModules)
+    const widgetFiles = await findWidgetFiles(root, config.widgets)
+    const declarations = await readWidgetDeclarations(widgetFiles)
+    let widgets: AppWidgets | undefined
+    if (declarations.length === 0) {
+      widgets = undefined
+    } else {
+      if (iosModules.some((module) => module.name === 'NitroWidgets') === false) {
+        throw new Error('The app has *.widget.tsx files but does not depend on nitro-ui-widgets. Run bun add nitro-ui-widgets.')
+      }
+      const dependencies = await findWidgetNativeDependencies({ root: root, frameworkDirectory: frameworkDirectory, files: widgetFiles, modules: iosModules })
+      widgets = { declarations: declarations, dependencies: dependencies }
+    }
+    await writeAppPackage(root, iosModules, widgets)
     const cli = join(frameworkDirectory, 'src/cli.ts')
     const settings = [
       `NITRO_PROJECT_ROOT = ${root}`,

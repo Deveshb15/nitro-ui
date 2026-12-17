@@ -16,6 +16,11 @@ export function bundleRelease(entry: string, file: string, assetCatalog?: string
   return buildRelease(entry, file, { mode: 'production', assetCatalog: assetCatalog, androidAssetsDirectory: androidAssetsDirectory, platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins })
 }
 
+/** Like {@linkcode bundleRelease}, for bundles that need other build options, such as a JSX import source. */
+export function bundleReleaseWithOptions(entry: string, file: string, options: Omit<BundleOptions, 'mode'>) {
+  return buildRelease(entry, file, { ...options, mode: 'production' })
+}
+
 /** Emit application bytecode and its matching native framework for a Release build. */
 export function bundleStaticFramework(entry: string, file: string, frameworkSource: string, assetsDirectory: string, platform: BundlePlatform = 'ios', reactCompiler?: boolean, appPlugins?: AppPlugins, sourceMapOutput?: string) {
   const assets = platform === 'ios' ? { assetCatalog: assetsDirectory } : { androidAssetsDirectory: assetsDirectory }

@@ -4,6 +4,7 @@ import { URL } from 'node:url'
 import { build, type OutputChunk, type Plugin, type SourceMap } from 'rolldown'
 import { buildOptions } from './buildOptions'
 import type { BundleOptions } from './bundle'
+import { plainExports } from './plainExports'
 
 const frameworkPackages = /^(?:react|nitro-ui-(?:core|navigation|renderer|runtime))(?:\/|$)/
 
@@ -48,7 +49,7 @@ interface AppChunkMap {
   map: SourceMap
 }
 
-function chunkFactories(chunks: OutputChunk[], prefix = '') {
+function chunkFactories(chunks: Pick<OutputChunk, 'fileName' | 'code' | 'map'>[], prefix = '') {
   let code = prefix
   let line = prefix.split('\n').length - 1
   const maps: AppChunkMap[] = []
@@ -95,7 +96,9 @@ export async function splitStaticFramework(entry: string, options: BundleOptions
   const native = collectNativeChunks(chunks, roots)
   const allChunks = Array.from(chunks.values())
   const app = allChunks.filter((chunk) => !native.has(chunk))
-  const frameworkFactories = chunkFactories([...native]).code
+  // Application bytecode reads framework exports wherever it renders a component or calls a hook.
+  const nativeChunks = Array.from(native, (chunk) => ({ fileName: chunk.fileName, code: plainExports(chunk.fileName, chunk.code, chunk.exports), map: null }))
+  const frameworkFactories = chunkFactories(nativeChunks).code
   const loaderURL = new URL('./runtime/staticFramework.js', import.meta.url)
   const loader = await readFile(loaderURL, 'utf8')
   const frameworkCode = `${loader}

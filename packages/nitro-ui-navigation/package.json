@@ -6,8 +6,7 @@
     "@react-navigation/routers": "7.6.5",
     "nitro-core": "catalog:",
     "react": "19.3.0",
-    "nitro-ui-renderer": "workspace:*",
-    "sf-symbols-typescript": "2.2.0"
+    "nitro-ui-renderer": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "19.3.0",

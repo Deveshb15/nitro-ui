@@ -19,6 +19,7 @@ final class HybridNativeLiquidGlassView: HybridNativeLiquidGlassViewSpec {
   // so animated and animationDuration apply no matter which order the props come in.
   private var needsEffectUpdate = false
   private var needsEffectReplace = false
+  private var needsTintUpdate = false
 
   var effect: LiquidGlassEffect = .regular {
     didSet {
@@ -35,10 +36,7 @@ final class HybridNativeLiquidGlassView: HybridNativeLiquidGlassViewSpec {
   }
 
   var tintColor: Double? {
-    didSet {
-      view.glassTintColor = tintColor.map { UIColor(rgba: UInt32($0)) }
-      needsEffectUpdate = true
-    }
+    didSet { needsTintUpdate = true }
   }
 
   var colorScheme: LiquidGlassColorScheme = .system {
@@ -62,7 +60,12 @@ final class HybridNativeLiquidGlassView: HybridNativeLiquidGlassViewSpec {
     didSet { view.animationDuration = animationDuration }
   }
 
-  func afterUpdate() {
+  func afterUpdate() throws {
+    if needsTintUpdate {
+      view.glassTintColor = try tintColor.map(UIColor.init(rgba:))
+      needsTintUpdate = false
+      needsEffectUpdate = true
+    }
     if needsEffectReplace {
       view.replaceEffect()
     } else if needsEffectUpdate {

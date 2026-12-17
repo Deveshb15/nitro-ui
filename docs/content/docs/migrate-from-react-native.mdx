@@ -10,6 +10,7 @@ Start with one screen and the flow that leads to it. Keep the existing app runni
 | Part of the app | What to do in NitroUI |
 | --- | --- |
 | React hooks, state, and TypeScript logic | Reuse code that has no React Native or Expo dependency. Check the imports of shared packages, since a package can use the native runtime indirectly. |
+| `.ios` and `.android` files | Keep them. NitroUI picks the file for each platform [like Metro](/docs/bundler-plugins#use-platform-specific-files). Rename `.native` files, which NitroUI doesn't load. |
 | Screen layout and controls | Port the JSX to [NitroUI components](/docs/components/view). Move layout properties from React Native's `style` to NitroUI's [`layout` prop](/docs/layout). |
 | Navigation | Rebuild stacks and tabs with [NitroUI navigation](/docs/navigation). Keep the route parameters and verify the paths users take to reach each screen. |
 | Native libraries and modules | Look for a compatible NitroUI package or expose the underlying Swift, Kotlin, or C++ code through [Nitro modules](/docs/native-modules). |
