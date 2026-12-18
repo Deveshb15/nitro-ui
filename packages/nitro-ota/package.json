@@ -1,6 +1,6 @@
 {
   "name": "nitro-ota",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "dependencies": {
     "nitro-core": "catalog:",
     "react-native-quick-crypto": "2.0.0-alpha.2",

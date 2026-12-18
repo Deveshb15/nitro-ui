@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-harness",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Runs tests inside a NitroUI app on an iOS simulator or Android emulator.",
   "dependencies": {
     "react": "19.3.0",

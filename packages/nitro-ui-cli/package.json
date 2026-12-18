@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-cli",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "CLI and native build integration for NitroUI applications.",
   "dependencies": {
     "nitro-core": "catalog:",

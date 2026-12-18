@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-material-symbols",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Material Symbols for NitroUI images and tab bar icons, packaged at build time.",
   "dependencies": {
     "@material-symbols/svg-400": "0.50.0",

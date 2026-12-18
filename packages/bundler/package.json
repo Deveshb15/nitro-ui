@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-bundler",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "dependencies": {
     "launch-editor": "^2.14.1",
     "oxc-transform-react": "0.156.0",
