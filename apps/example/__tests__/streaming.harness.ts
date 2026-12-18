@@ -355,6 +355,28 @@ describe('Streaming - Exclusive body use', () => {
     expect(await rejectionOf(body.getReader().read())).toBeInstanceOf(TypeError)
   })
 
+  it('frees a response whose body was accessed before arrayBuffer() while its signal lives', async () => {
+    const gc = (globalThis as { gc?: () => void }).gc
+    if (gc === undefined) throw new Error('This test needs Hermes gc().')
+    const controller = new AbortController()
+    const read = async (touchBody: boolean) => {
+      const res = await fetch(`${BASE}/bytes/1000`, { signal: controller.signal })
+      if (touchBody) bodyOf(res)
+      await res.arrayBuffer()
+      return new WeakRef(res)
+    }
+    const touched = await read(true)
+    const untouched = await read(false)
+    // Hermes keeps WeakRef targets alive until the current microtask checkpoint ends.
+    for (let round = 0; round < 3; round++) {
+      await sleep(0)
+      gc()
+    }
+    expect(untouched.deref()).toBeUndefined()
+    expect(touched.deref()).toBeUndefined()
+    expect(controller.signal.aborted).toBe(false)
+  })
+
   it('rejects clone() while the stream is locked', async () => {
     const res = await fetch(`${BASE}/bytes/100`)
     bodyOf(res).getReader()
