@@ -337,6 +337,24 @@ describe('Streaming - Exclusive body use', () => {
     expect(await rejectionOf(res.text())).toBeInstanceOf(TypeError)
   })
 
+  it('leaves the unread stream alone when the signal aborts after text()', async () => {
+    const controller = new AbortController()
+    const res = await fetch(`${BASE}/bytes/100`, { signal: controller.signal })
+    const body = bodyOf(res)
+    await res.text()
+    controller.abort(new Error('stop'))
+    expect(await rejectionOf(body.getReader().read())).toBeInstanceOf(TypeError)
+  })
+
+  it('leaves a stream made after text() alone when the signal aborts', async () => {
+    const controller = new AbortController()
+    const res = await fetch(`${BASE}/bytes/100`, { signal: controller.signal })
+    await res.text()
+    const body = bodyOf(res)
+    controller.abort(new Error('stop'))
+    expect(await rejectionOf(body.getReader().read())).toBeInstanceOf(TypeError)
+  })
+
   it('rejects clone() while the stream is locked', async () => {
     const res = await fetch(`${BASE}/bytes/100`)
     bodyOf(res).getReader()

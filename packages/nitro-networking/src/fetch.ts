@@ -39,6 +39,7 @@ export class FetchResponse {
   private responseHeaders?: Headers
   private stream?: ReadableStream<Uint8Array>
   private consumed?: 'bulk' | 'stream'
+  private removeAbortListener?: () => void
 
   constructor(
     private readonly response: NativeResponse,
@@ -85,11 +86,10 @@ export class FetchResponse {
   }
 
   private createStream(): ReadableStream<Uint8Array> {
-    let removeAbortListener: (() => void) | undefined
     const observe = <T>(operation: Promise<T>) => this.cancellation ? this.cancellation.observe(operation) : operation
     return new ReadableStream<Uint8Array>({
       start: (controller) => {
-        removeAbortListener = this.cancellation?.onAbort((reason) => controller.error(reason))
+        if (this.consumed !== 'bulk') this.removeAbortListener = this.cancellation?.onAbort((reason) => controller.error(reason))
       },
       pull: async (controller) => {
         if (this.consumed === 'bulk') throw new TypeError('Response body has already been consumed.')
@@ -103,14 +103,14 @@ export class FetchResponse {
           chunk = await observe(this.response.readBodyChunk())
         }
         if (chunk === undefined) {
-          removeAbortListener?.()
+          this.removeAbortListener?.()
           controller.close()
         } else {
           controller.enqueue(new Uint8Array(chunk))
         }
       },
       cancel: () => {
-        removeAbortListener?.()
+        this.removeAbortListener?.()
         if (this.consumed === 'bulk') return
         this.consumed = 'stream'
         if (!this.shared.cloned) this.response.cancelBody()
@@ -122,6 +122,8 @@ export class FetchResponse {
     try {
       if (this.consumed !== undefined || this.stream?.locked) throw new TypeError('Response body has already been consumed.')
       if (this.hasBody) this.consumed = 'bulk'
+      // A bulk read skips the stream's close and cancel, so the listener would keep this response alive until an abort.
+      this.removeAbortListener?.()
       this.cancellation?.throwIfAborted()
       const body = readBody()
       return this.cancellation ? this.cancellation.observe(body) : body
