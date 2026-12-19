@@ -4,7 +4,7 @@ import { useLayoutEffect } from 'react'
 import { describe, expect, it, render, waitFor } from 'nitro-ui-harness'
 import { Text, View, useRootContext, type ViewController } from 'nitro-ui-renderer'
 import { Platform } from 'nitro-ui-core'
-import { NavigationContainer, createStackNavigator, useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
+import { NavigationContainer, createStackNavigator } from 'nitro-ui-navigation'
 
 type Routes = { Home: undefined; Sheet: undefined }
 const Stack = createStackNavigator<Routes>()
@@ -15,17 +15,12 @@ function Home() {
 
 async function expectSheetPresented(initialState: Parameters<typeof NavigationContainer>[0]['initialState']) {
   const controllers: ViewController[] = []
-  let close: (() => void) | undefined
   function Sheet() {
     const controller = useRootContext()
-    const navigation = useNavigation<StackNavigationProp<Routes>>()
-    useLayoutEffect(() => {
-      controllers.push(controller)
-      close = () => navigation.goBack()
-    }, [controller, navigation])
+    useLayoutEffect(() => { controllers.push(controller) }, [controller])
     return <View layout={{ flex: 1 }}><Text>Sheet</Text></View>
   }
-  await render(
+  const screen = await render(
     <NavigationContainer initialState={initialState}>
       <Stack.Navigator>
         <Stack.Screen name="Home" component={Home} />
@@ -41,9 +36,9 @@ async function expectSheetPresented(initialState: Parameters<typeof NavigationCo
       expect(frame !== undefined && frame.height > 0 && frame.y > 0).toBe(true)
     }, { timeout: 3000 })
   } finally {
-    // Unmounting a stack leaves its open sheet on screen, which would block the next test's sheet.
+    // The sheet closes with an animation, and would block the next test's sheet until it's gone.
     const sheet = controllers.at(-1)
-    close?.()
+    await screen.unmount()
     await waitFor(() => expect(sheet?.view.getFrameInWindow().y ?? 0).toBe(0), { timeout: 3000 })
   }
 }

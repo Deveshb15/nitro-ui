@@ -20,6 +20,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
   // Each presented modal sits in its own navigation controller, which shows its title bar.
   private var presentedModals: [(screen: HybridNavigationScreen, controller: UINavigationController)] = []
   private var isClosingModals = false
+  private var isDetached = false
   private var expectedCount = 0
   private var listeners: [UUID: any Callback<Double, Void>] = [:]
 
@@ -38,6 +39,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
   }
 
   func attachTo(parent: any HybridViewControllerSpec) throws {
+    isDetached = false
     let parentController = parent.viewController
     parentController.addChild(navigationController)
     navigationController.view.frame = view.bounds
@@ -53,6 +55,13 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
     navigationController.willMove(toParent: nil)
     navigationController.view.removeFromSuperview()
     navigationController.removeFromParent()
+    // A sheet outlives the controller that opened it, so the sheets close once the stack is gone.
+    // React also takes a stack away to attach it again at once, when its navigator's state is replaced, and then they stay.
+    DispatchQueue.main.async { [self] in
+      guard navigationController.parent == nil else { return }
+      isDetached = true
+      updateModals(animated: true)
+    }
   }
 
   func appendChild(child: any HybridViewSpec) throws {
@@ -127,7 +136,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
   private func updateModals(animated: Bool) {
     // UIKit can't open a sheet while one is closing, so changes that come in meanwhile run once it's closed.
     if isClosingModals { return }
-    let modals = screens.filter { $0 !== screens.first && $0.presentation == .modal }
+    let modals = isDetached ? [] : screens.filter { $0 !== screens.first && $0.presentation == .modal }
     // Sheets stack, so only the open ones that match from the bottom can stay.
     var kept = 0
     for modal in presentedModals {
@@ -140,7 +149,8 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
       return
     }
     // Closing a sheet also closes every sheet above it.
-    let presenter = kept == 0 ? navigationController : presentedModals[kept - 1].controller
+    // A detached stack no longer finds its sheets, so this goes through the controller that presents them.
+    let presenter = presentedModals[kept].controller.presentingViewController ?? navigationController
     presentedModals.removeLast(presentedModals.count - kept)
     isClosingModals = true
     presenter.dismiss(animated: animated) {
@@ -164,7 +174,8 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
   }
 
   private func didDismissModal(_ controller: UIViewController) {
-    let index = presentedModals.firstIndex(where: { $0.controller === controller })!
+    // The app can close a sheet while the user is dragging it down, and then it's already off the list.
+    guard let index = presentedModals.firstIndex(where: { $0.controller === controller }) else { return }
     let position = screens.firstIndex(where: { $0 === presentedModals[index].screen })!
     presentedModals.removeLast(presentedModals.count - index)
     let removed = Array(screens.dropFirst(position))
