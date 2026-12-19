@@ -439,6 +439,11 @@ private constructor(
     if (!parent.fragment.isAdded) return
     val manager = parent.fragment.childFragmentManager
     if (manager.isStateSaved) return
+    // React removes screens one at a time, so an open modal can become the first screen, which is always a card.
+    // A fragment has one manager at a time, so the sheet lets go of it first.
+    val sheets = presentedModals.filter { it.screen in cards }
+    for (sheet in sheets) sheet.dismissNow()
+    presentedModals.removeAll(sheets)
     val expected = cards.map { it.fragment }
     val next = cards.lastOrNull()
     val active = next?.fragment
