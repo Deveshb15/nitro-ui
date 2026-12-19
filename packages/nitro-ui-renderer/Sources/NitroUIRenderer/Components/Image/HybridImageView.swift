@@ -26,6 +26,8 @@ final class HybridImageView: HybridImageViewSpec, ViewLifecycleDelegate {
   override init() throws {
     try super.init()
     imageView.delegate = self
+    // React only calls the resizeMode setter when the prop is set.
+    imageView.contentMode = ResizeMode.cover.toUIContentMode()
   }
 
   func setDropShadows(shadows: [DropShadowOptions]) throws {
