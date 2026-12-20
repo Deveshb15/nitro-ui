@@ -13,8 +13,6 @@ bunx nitro-ui prepare
 
 Rebuild the native app with `ota.enabled` set to `true` in `app.json`. The app needs the public values in `callstack.json`. Keep your CLI credential out of the bundle.
 
-See the [OTA guide](https://github.com/margelo/nitro-ui/blob/main/docs/content/docs/ota-updates.mdx) for client setup, publishing and custom driver responsibilities.
-
 ## Local tests
 
 From this package, run `bun run typecheck` and `bun test`. The host tests need the pinned Hermes compilers, a C++20 compiler, pkg-config, OpenSSL 3 and zlib. The driver uses Quick Crypto for Ed25519 verification and rollout hashing. Run `bun run nitro-ui test --platform android __tests__/otaCrypto.harness.ts` from `apps/example` to exercise those calls on a device.

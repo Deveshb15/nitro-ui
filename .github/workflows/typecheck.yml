@@ -29,7 +29,7 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run typecheck
-      - run: bun test ./scripts/docsMarkdown.test.ts
+      - run: bun test ./scripts/docsMarkdown.test.ts ./scripts/releaseGitHub.test.ts
       - run: git submodule update --init --depth 1 packages/nitro-hermes/hermes
       - name: Test the dev server and client
         working-directory: packages/bundler
