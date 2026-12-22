@@ -25,6 +25,7 @@ import { TextInputScreen } from "./TextInputScreen";
 import { ListScreen } from './ListScreen';
 import { TypographyScreen } from './TypographyScreen';
 import { LinearGradientScreen } from './LinearGradientScreen';
+import { ViewSizeScreen } from './ViewSizeScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { AnimationsScreen } from './AnimationsScreen';
 import { AppearanceScreen } from './AppearanceScreen';
@@ -48,6 +49,7 @@ type Routes = {
   ScrollView: undefined
   ScrollViewSheet: undefined
   LinearGradient: undefined
+  ViewSize: undefined
   Colors: undefined
   Appearance: undefined
   ApplicationState: undefined
@@ -186,6 +188,7 @@ function HomeScreen() {
           <Item text="Typography" onTap={() => navigation.push('Typography')} />
           <Item text="Text Input" onTap={() => navigation.push('TextInput')} />
           <Item text="Linear gradients" onTap={() => navigation.push('LinearGradient')} />
+          <Item text="Resizable chart" onTap={() => navigation.push('ViewSize')} />
           {Application.supportsShadows && <Item text="Shadows" onTap={() => navigation.push('Shadows')} />}
           <Item text="Colors" onTap={() => navigation.push('Colors')} />
           <Item text="Appearance" onTap={() => navigation.push('Appearance')} />
@@ -267,6 +270,7 @@ function ExamplesTab() {
           <Stack.Screen name="Typography" component={TypographyScreen} />
           <Stack.Screen name="TextInput" component={TextInputScreen} options={{ title: 'Text Input' }} />
           <Stack.Screen name="LinearGradient" component={LinearGradientScreen} options={{ title: 'Linear gradients' }} />
+          <Stack.Screen name="ViewSize" component={ViewSizeScreen} options={{ title: 'Resizable chart' }} />
           <Stack.Screen name="Shadows" component={ShadowsScreen} />
           <Stack.Screen name="Colors" component={ColorsScreen} options={{ headerTintColor: '#e5484d' }} />
           <Stack.Screen name="Appearance" component={AppearanceScreen} />

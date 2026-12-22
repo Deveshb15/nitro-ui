@@ -16,7 +16,7 @@ import { post, registerWorkloads, resultHost } from './workloads'
 async function run(scene: WindowScene, showHarness: () => void) {
   const config = await fetch(`${resultHost}/config`)
   const text = await config.text()
-  const [nonce, count, mode, sceneURLs] = text.split(' ')
+  const [nonce, count, mode, sceneURLs, viewSize] = text.split(' ')
   if (nonce === undefined || count === undefined) throw new Error('Missing benchmark configuration')
 
   try {
@@ -49,7 +49,7 @@ async function run(scene: WindowScene, showHarness: () => void) {
     const root = resetCollection()
     const register: (nonce: string, passes: number, counters: boolean) => void = registerWorkloads
     register(nonce, readPasses, mode === 'counters' || mode === 'suite')
-    if (mode === 'suite') registerSuite(nonce, sceneURLs === 'true' ? scene : undefined)
+    if (mode === 'suite') registerSuite(nonce, sceneURLs === 'true' ? scene : undefined, viewSize === 'true')
     finishCollection()
     const tests: TestResultMessage[] = []
     const fileErrors = await execute(root, {

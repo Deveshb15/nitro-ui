@@ -73,6 +73,7 @@ target_sources(NitroUIRenderer PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridTapGestureRecognizerSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridTextInputSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridViewControllerSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridViewSizeObserverSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridViewSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridWindowSceneSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridWindowSpec.cpp"

@@ -41,6 +41,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Hermes", package: "nitro-hermes"),
                 .product(name: "NitroModules", package: "nitro-core"),
+                .product(name: "NitroUICallbacks", package: "nitro-ui-core"),
                 .product(name: "NitroUICore", package: "nitro-ui-core"),
             ],
             cxxSettings: cxxSettings

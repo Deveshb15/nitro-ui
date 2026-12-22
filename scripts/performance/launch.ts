@@ -195,8 +195,10 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
   }
 }
 
+const viewSize = process.env.NITRO_BENCHMARK_VIEW_SIZE === '1'
+const sizeScenarios: 'view-size'[] = viewSize ? ['view-size'] : []
 const measuredScenarioNames = [
-  'mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update', 'box-shadow-mount', 'scroll-view-text-mount',
+  'mount', 'update', 'android-view-layout', ...sizeScenarios, 'image-cache-rebind', 'list-equivalent-update', 'box-shadow-mount', 'scroll-view-text-mount',
   'scroll-view-content-update', 'memoized-rerender', 'ota-native-bridge', 'linkingCanOpenURL',
 ] as const
 const photoActions = ['images', 'hardware-images'] as const
@@ -230,6 +232,7 @@ function suiteMetrics() {
     else if (name === 'pan-in-scroll') key = 'panInScroll'
     else if (name === 'pan-with-scroll') key = 'panWithScroll'
     else if (name === 'android-view-layout') key = 'androidViewLayout'
+    else if (name === 'view-size') key = 'viewSize'
     else if (name === 'image-cache-rebind') key = 'imageCacheRebind'
     else if (name === 'list-equivalent-update') key = 'listEquivalentUpdate'
     else if (name === 'box-shadow-mount') key = 'boxShadowMount'
@@ -269,7 +272,7 @@ const receiver = Bun.serve({
   hostname: '127.0.0.1', port: 0, idleTimeout: 60, maxRequestBodySize: 8 * 1024 * 1024,
   async fetch(request) {
     const url = new URL(request.url)
-    if (url.pathname === '/config' && request.method === 'GET') return new Response(`${nonce} ${readPasses} ${mode} ${sceneURLs}`)
+    if (url.pathname === '/config' && request.method === 'GET') return new Response(`${nonce} ${readPasses} ${mode} ${sceneURLs} ${viewSize}`)
     if (request.method !== 'POST') return new Response(null, { status: 405 })
     if (url.pathname === '/api/v1/sessions') return new Response(null, { status: 201 })
     try {

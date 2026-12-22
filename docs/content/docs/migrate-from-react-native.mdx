@@ -28,6 +28,7 @@ Start with one screen and the flow that leads to it. Keep the existing app runni
 | React hooks, state, and TypeScript logic | Reuse code that has no React Native or Expo dependency. Check the imports of shared packages, since a package can use the native runtime indirectly. |
 | `.ios` and `.android` files | Keep them. NitroUI picks the file for each platform [like Metro](/docs/bundler-plugins#use-platform-specific-files). Rename `.native` files, which NitroUI doesn't load. |
 | Screen layout and controls | Port the JSX to [NitroUI components](/docs/components/view). Move layout properties from React Native's `style` to NitroUI's [`layout` prop](/docs/layout). |
+| Measuring a view with `onLayout` | [Read its width and height with `useViewSize()`](#migrate-the-onlayout-prop). |
 | Drawing with react-native-skia | Port it to [`nitro-ui-tgfx`](/docs/drawing#migrate-from-react-native-skia). Most Skia components and hooks keep their names. |
 | Navigation | Rebuild stacks and tabs with [NitroUI navigation](/docs/navigation). Keep the route parameters and verify the paths users take to reach each screen. |
 | Deep links | [Choose the initial screen synchronously and handle later links in the receiving scene](#route-incoming-links-per-scene). |
@@ -56,6 +57,45 @@ export function App() {
 Exercise the same flow in both apps using the same data. Check that you can open the screen, complete its main action, and go back. Use [Your first screen](/docs/first-screen) for a working example that connects native input to React state.
 
 Before replacing a released app, test an in-place update on a device with the existing build installed. Use matching app identifiers and compatible signing, then check session state, stored data, and incoming links.
+
+## Migrate the `onLayout` prop
+
+If you use React Native's [`onLayout`](https://reactnative.dev/docs/view#onlayout) to store a view's width or height in state, replace the handler and the state with [`useViewSize()`](/docs/components/view#read-the-size-a-parent-gives-a-view).
+
+For example, this React Native component shows a shorter label when the view is less than 320 points wide.
+
+```tsx title="React Native"
+import { useState } from 'react'
+import { Text, View } from 'react-native'
+
+export function SaveLabel() {
+  const [width, setWidth] = useState<number>()
+
+  return (
+    <View style={{ height: 44 }} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
+      {width !== undefined && <Text>{width < 320 ? 'Save' : 'Save changes'}</Text>}
+    </View>
+  )
+}
+```
+
+In NitroUI, attach the hook's `ref` to the same view. Keep the view mounted on the first render, when `size` is `undefined`. After layout, the component renders again with `size.width` and `size.height` in points. Zero is a valid measurement.
+
+```tsx title="NitroUI"
+import { Text, View, useViewSize } from 'nitro-ui-renderer'
+
+export function SaveLabel() {
+  const { ref, size } = useViewSize()
+
+  return (
+    <View ref={ref} layout={{ height: 44 }}>
+      {size !== undefined && <Text>{size.width < 320 ? 'Save' : 'Save changes'}</Text>}
+    </View>
+  )
+}
+```
+
+If your handler also reads `x` or `y`, `useViewSize()` won't report moves that leave the size unchanged. For a one-time position check, call `getFrame()` on the native view to read its frame relative to its parent.
 
 ## Route incoming links per scene
 

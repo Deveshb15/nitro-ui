@@ -118,4 +118,5 @@
 #include <NitroUIRenderer/private/TextInputChange-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/ModifierKey-Swift.hpp>
+#include <NitroUIRenderer/private/HybridViewSizeObserverSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/SceneActivationState-Swift.hpp>

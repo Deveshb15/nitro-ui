@@ -4,6 +4,8 @@
 
 Read the source's design-system component as well as its call site. Resolve the active theme, style-array order, platform branches and size breakpoints. Map geometry such as flex and padding to NitroUI's `layout`, drawing properties to `style`, and typography to the renderer's text props. Apply these translations in the app's existing shared primitives where several screens use them.
 
+When an `onLayout` handler stores width or height in React state, use `useViewSize()` from `nitro-ui-renderer`. Attach its `ref` to the measured view and keep that view mounted while `size` is undefined. Check uses of `x` and `y` separately. The hook ignores moves that leave the size unchanged. See the `onLayout` example in `docs/migrate-from-react-native.md` beside `nitro-ui-cli/package.json`.
+
 NitroUI's starter uses Starlight. If the source relies on Yoga behavior, compare a representative layout. For an app choosing Yoga, install the matching `nitro-ui-layout-yoga` package, set `layoutEngine` in `app.json` to that package name, run `bun run nitro-ui prepare` and rebuild.
 
 Bring over the original fonts, icons, source images and their notices. Check the original aspect ratio, crop anchor, tint and light/dark variants. If an asset looks different, compare decoded pixels before and after the native asset pipeline. For wrapped links or selectable text, tap each visible span and check its actual destination. A multiline accessibility bounding box can cover a different link.

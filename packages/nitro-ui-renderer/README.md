@@ -438,6 +438,15 @@ replaces the single edit decision callback; passing `undefined` removes it.
 `multiline` selects the UIKit backing view at construction. Use a new React `key`
 to change it; this creates a new native input and resets its editing state.
 
+## View size
+
+`useViewSize()` returns a callback ref and the native view's layout size in points.
+Attach the ref to one view. The size is `undefined` before the first layout.
+Detaching the ref stops observation and preserves the last measurement.
+Reattaching it measures the current view. Moving a view without resizing it
+leaves the measurement unchanged.
+See the [resizable chart](../../apps/example/src/ViewSizeScreen.tsx).
+
 `ViewController.addOnSizeChangedListener(listener)` observes native content-size
 changes in points. Read the initial dimensions with `view.getFrame()`; remove the
 returned subscription when finished. React roots and navigation screens use this

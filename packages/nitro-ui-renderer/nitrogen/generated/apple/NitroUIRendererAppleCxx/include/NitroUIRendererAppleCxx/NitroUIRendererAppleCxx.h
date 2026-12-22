@@ -150,6 +150,8 @@ namespace NitroUIRenderer { class TextInputChange; }
 namespace NitroUIRenderer { class HybridViewControllerSpec_cxx; }
 // Forward declaration of `ModifierKey` to properly resolve imports.
 namespace NitroUIRenderer { class ModifierKey; }
+// Forward declaration of `HybridViewSizeObserverSpec_cxx` to properly resolve imports.
+namespace NitroUIRenderer { class HybridViewSizeObserverSpec_cxx; }
 // Forward declaration of `SceneActivationState` to properly resolve imports.
 namespace NitroUIRenderer { class SceneActivationState; }
 #include <NitroModules/HybridObject.hpp>
@@ -204,6 +206,8 @@ namespace margelo::nitro::renderer { class HybridScrollViewSpecSwift; }
 namespace margelo::nitro::renderer { class HybridScrollViewContentSpecSwift; }
 // Forward declaration of `HybridViewControllerSpecSwift` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridViewControllerSpecSwift; }
+// Forward declaration of `HybridViewSizeObserverSpecSwift` to properly resolve imports.
+namespace margelo::nitro::renderer { class HybridViewSizeObserverSpecSwift; }
 
 namespace margelo::nitro::renderer::swift_bridge {
   using std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridAnimatorSpecSwift>;
@@ -536,6 +540,13 @@ namespace margelo::nitro::renderer::swift_bridge {
   Promise<void> callAsync_Callback_void___NitroUIRenderer__Size(const Callback_void___NitroUIRenderer__Size& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___NitroUIRenderer__Size(const Callback_void___NitroUIRenderer__Size& callback, const void* NON_NULL param0);
   Callback_void___NitroUIRenderer__Size create_Callback_void___NitroUIRenderer__Size(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridViewSizeObserverSpecSwift>;
+  using std__weak_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridViewSizeObserverSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(const std::shared_ptr<HybridObject>& value);
   using Callback_void_swift__String = Callback<void(const swift::String&)>;
   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept;
   Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);

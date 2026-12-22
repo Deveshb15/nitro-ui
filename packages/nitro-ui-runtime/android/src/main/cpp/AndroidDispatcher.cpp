@@ -1,4 +1,5 @@
 #include "AndroidDispatcher.hpp"
+#include <NitroUICallbacks/CallbackBatch.hpp>
 #include <NitroUIErrors/UncaughtErrorReporter.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/ThreadUtils.hpp>
@@ -78,8 +79,10 @@ void AndroidDispatcher::leaveJS(jsi::Runtime& runtime) noexcept {
 #ifdef NITRO_DEBUG
   assert(isOnDispatcher() && &runtime == _runtime && _entryDepth > 0);
 #endif
-  if (_entryDepth == 1)
+  if (_entryDepth == 1) {
+    if (nitroui::deferJSExit(*this, runtime)) return;
     drainMicrotasks(runtime);
+  }
   --_entryDepth;
 }
 

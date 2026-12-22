@@ -142,12 +142,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
-      val pixelWidth = (state.layoutFrame.width * state.density).roundToInt()
-      val pixelHeight = (state.layoutFrame.height * state.density).roundToInt()
-      val width = pixelWidth.coerceAtLeast(0)
-      val height = pixelHeight.coerceAtLeast(0)
-      val widthSpec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
-      val heightSpec = MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+      val widthSpec = MeasureSpec.makeMeasureSpec(state.pixelWidth, MeasureSpec.EXACTLY)
+      val heightSpec = MeasureSpec.makeMeasureSpec(state.pixelHeight, MeasureSpec.EXACTLY)
       child.measure(widthSpec, heightSpec)
     }
   }
@@ -160,8 +156,8 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
-      val x = (state.layoutFrame.x * state.density).roundToInt()
-      val y = (state.layoutFrame.y * state.density).roundToInt()
+      val x = state.pixelLeft
+      val y = state.pixelTop
       // Laying out a child clears its layout request. A new child gets its own frame next. A group that was laid
       // out before has its request for a view below it, which this pass does not reach.
       if (framed != null && state.wasLaidOut && child is ViewGroup && child.isLayoutRequested) {

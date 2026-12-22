@@ -16,12 +16,14 @@ import { prepareOTANativeBridge } from './otaNativeBridge'
 import { prepareMount, prepareUpdate } from './render'
 import { prepareScrollViewContentUpdate } from './scrollViewContentUpdate'
 import { prepareScrollViewTextMount } from './scrollViewText'
+import { prepareViewSize } from './viewSize'
 
-export function registerSuite(nonce: string, linkScene: WindowScene | undefined) {
+export function registerSuite(nonce: string, linkScene: WindowScene | undefined, viewSize: boolean) {
   const measuredScenarios = [
     ['mount', prepareMount],
     ['update', prepareUpdate],
     ['android-view-layout', prepareAndroidViewLayout],
+    ['view-size', prepareViewSize],
     ['image-cache-rebind', () => prepareImageCacheRebind(async (color, count) => {
       await post('/verify-image-cache', { nonce: nonce, color: color, count: count })
     })],
@@ -36,6 +38,7 @@ export function registerSuite(nonce: string, linkScene: WindowScene | undefined)
     ['linkingCanOpenURL', prepareLinkingCanOpenURL],
   ] as const
   for (const [name, prepare] of measuredScenarios) {
+    if (name === 'view-size' && !viewSize) continue
     it(name, async () => {
       const scenario = await prepare()
       const window = new ThreadBenchmark(name)

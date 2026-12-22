@@ -38,13 +38,7 @@ public final class HybridViewController: HybridViewControllerSpec {
   }
 
   public func addOnSizeChangedListener(listener: any Callback<Size, Void>) throws -> ListenerSubscription {
-    return controller.addOnSizeChangedListener { size in
-      do {
-        try listener.callSync(size)
-      } catch {
-        UncaughtErrorReporter.report(.uiCallback, error)
-      }
-    }
+    return controller.sizeListeners.add(listener)
   }
 
   public func addOnSafeAreaInsetsChangedListener(listener: any Callback<EdgeInsets, Void>) throws -> ListenerSubscription {

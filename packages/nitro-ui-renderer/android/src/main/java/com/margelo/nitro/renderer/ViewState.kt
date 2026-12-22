@@ -16,6 +16,8 @@ import androidx.core.view.WindowInsetsCompat
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.ErrorSource
 import com.margelo.nitro.core.UncaughtErrorReporter
+import com.margelo.nitro.core.callOnUI
+import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 
 class ViewState(
@@ -38,7 +40,32 @@ class ViewState(
   private val background = GradientDrawable()
   private var gradientBackground: GradientBackground? = null
   private val textInsets = if (view is TextView) FloatArray(4) else null
+  // Android can measure and lay out the same frame repeatedly, including from the parent.
+  internal var pixelLeft = 0
+    private set
+  internal var pixelTop = 0
+    private set
+  internal var pixelWidth = 0
+    private set
+  internal var pixelHeight = 0
+    private set
   var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
+    set(value) {
+      updatePixelFrame(value)
+      field = value
+    }
+
+  private fun updatePixelFrame(frame: Frame) {
+    val scale = density.toDouble()
+    val left = (frame.x * scale).roundToInt()
+    val top = (frame.y * scale).roundToInt()
+    val width = (frame.width * scale).roundToInt()
+    val height = (frame.height * scale).roundToInt()
+    pixelLeft = left
+    pixelTop = top
+    pixelWidth = width.coerceAtLeast(0)
+    pixelHeight = height.coerceAtLeast(0)
+  }
 
   /**
    * Whether the renderer laid this view out before. Until then its layout request comes from being new.
@@ -47,6 +74,7 @@ class ViewState(
   internal var wasLaidOut = false
   private var hasPostedLayoutPass = false
   private var gestures: GestureDispatcher? = null
+  private var sizeListeners: SizeListeners? = null
 
   fun bind(owner: HybridViewSpec) {
     AndroidHost.register(this)
@@ -93,6 +121,7 @@ class ViewState(
     if (nextDensity == density) return
     val ratio = nextDensity / density
     density = nextDensity
+    updatePixelFrame(layoutFrame)
     layoutNode.setScale(nextDensity)
     view.translationX *= ratio
     view.translationY *= ratio
@@ -296,6 +325,39 @@ class ViewState(
     return Frame(view.left / scale, view.top / scale, view.width / scale, view.height / scale)
   }
 
+  internal fun observeSize(listener: Callback<(Size) -> Unit>): ListenerSubscription {
+    val listeners = sizeListeners ?: SizeListeners(owner)
+    sizeListeners = listeners
+    val id = Any()
+    listeners.callbacks += id to listener
+    val state = WeakReference(this)
+    val remove: Callback<() -> Unit> = Callback.native {
+      val target = state.get()
+      target?.removeSizeListener(id)
+      Unit
+    }
+    return ListenerSubscription(remove)
+  }
+
+  private fun removeSizeListener(id: Any) {
+    val listeners = sizeListeners ?: return
+    listeners.callbacks -= id
+    if (listeners.callbacks.isEmpty()) sizeListeners = null
+  }
+
+  private class SizeListeners(owner: HybridViewSpec) {
+    private var previous = owner.getFrame()
+    var callbacks = emptyMap<Any, Callback<(Size) -> Unit>>()
+
+    fun emitIfChanged(owner: HybridViewSpec) {
+      val frame = owner.getFrame()
+      if (frame.width == previous.width && frame.height == previous.height) return
+      previous = frame
+      val size = Size(frame.width, frame.height)
+      for (callback in callbacks.values) callback.callOnUI(size, ErrorSource.UI_CALLBACK)
+    }
+  }
+
   override fun getFrameInWindow(): Frame {
     val matrix = windowMatrix
     view.getMatrixToWindow(matrix)
@@ -310,6 +372,7 @@ class ViewState(
   fun applyLayoutFrame(x: Double, y: Double, width: Double, height: Double) {
     val frame = Frame(x, y, width, height)
     owner.setFrame(frame)
+    sizeListeners?.emitIfChanged(owner)
   }
 
   override fun setFrame(frame: Frame) {
@@ -317,12 +380,10 @@ class ViewState(
       HybridAnimator.record(this)
       layoutFrame = frame
     }
-    val left = (frame.x * density).roundToInt()
-    val top = (frame.y * density).roundToInt()
-    val pixelWidth = (frame.width * density).roundToInt()
-    val pixelHeight = (frame.height * density).roundToInt()
-    val width = pixelWidth.coerceAtLeast(0)
-    val height = pixelHeight.coerceAtLeast(0)
+    val left = pixelLeft
+    val top = pixelTop
+    val width = pixelWidth
+    val height = pixelHeight
     applyTextInsets()
     val boundsChanged = view.left != left || view.top != top || view.width != width || view.height != height
     val measuredSizeChanged = view.measuredWidth != width || view.measuredHeight != height

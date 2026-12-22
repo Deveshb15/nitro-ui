@@ -60,6 +60,7 @@
 #include <NitroUIRenderer/private/HybridViewControllerSpecSwift.hpp>
 #include <NitroUIRenderer/private/EdgeInsets-Swift.hpp>
 #include <NitroUIRenderer/private/Size-Swift.hpp>
+#include <NitroUIRenderer/private/HybridViewSizeObserverSpecSwift.hpp>
 #include <NitroUIRenderer/private/SceneActivationState-Swift.hpp>
 
 namespace margelo::nitro::renderer::swift_bridge {
@@ -1045,6 +1046,16 @@ namespace margelo::nitro::renderer::swift_bridge {
         std::rethrow_exception(__result.error());
       }
     });
+  }
+
+  std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::renderer::HybridViewSizeObserverSpecSwift>(::NitroUIRenderer::HybridViewSizeObserverSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridViewSizeObserverSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridViewSizeObserverSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
   }
 
   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {

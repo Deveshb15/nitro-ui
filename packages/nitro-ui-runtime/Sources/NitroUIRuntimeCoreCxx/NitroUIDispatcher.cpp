@@ -1,4 +1,5 @@
 #include "NitroUIDispatcher.hpp"
+#include <NitroUICallbacks/CallbackBatch.hpp>
 #include <NitroUIErrors/UncaughtErrorReporter.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/ThreadUtils.hpp>
@@ -82,6 +83,7 @@ void NitroUIDispatcher::leaveJS(jsi::Runtime& runtime) noexcept {
   // Keep the outer entry active while jobs run. Reentrant callbacks must not
   // start another checkpoint before the current one finishes.
   if (_entryDepth == 1) {
+    if (nitroui::deferJSExit(*this, runtime)) return;
     drainMicrotasks(runtime);
   }
   --_entryDepth;
