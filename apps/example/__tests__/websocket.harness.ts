@@ -113,6 +113,15 @@ describe('WebSocket - Text Messages', () => {
     expect(data).toHaveLength(1024)
   })
 
+  // URLSession refuses messages over 1 MiB unless told otherwise.
+  it('echoes back a text message over 1 MiB', async () => {
+    const size = 1_500_000
+    const message = nextMessage(socket)
+    await socket.send('A'.repeat(size))
+    const data = await message
+    expect(typeof data === 'string' ? data.length : data).toBe(size)
+  })
+
   it('echoes multiple sequential messages in order', async () => {
     const messages = ['alpha', 'beta', 'gamma', 'delta']
     const received: (string | ArrayBuffer)[] = []

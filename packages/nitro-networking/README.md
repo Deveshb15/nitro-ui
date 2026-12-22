@@ -144,6 +144,8 @@ then closed listeners. Late opened listeners are notified if the socket is still
 and closed listeners receive the terminal outcome. `close()` is idempotent, releases listeners,
 and reports local shutdown without waiting for a peer acknowledgement. Reconnecting requires a new socket.
 
+A received message can be up to 16 MiB. A larger one closes the connection.
+
 Receiving starts immediately. Until the first message listener is registered, up to 64 messages
 or 1 MiB are buffered. Exceeding either limit closes the connection with an error. After the first
 subscription, messages without listeners are discarded. Closing also discards buffered messages.

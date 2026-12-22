@@ -25,6 +25,8 @@ final class HybridWebSocket: HybridWebSocketSpec, @unchecked Sendable {
 
   init(session: URLSession, url: URL) throws {
     task = session.webSocketTask(with: url)
+    // URLSession closes the socket when a message is over 1 MiB. This is the limit on Android.
+    task.maximumMessageSize = 16 * 1024 * 1024
     openedListeners = WebSocketListeners(queue: queue)
     messageListeners = WebSocketListeners(queue: queue)
     closedListeners = WebSocketListeners(queue: queue)
