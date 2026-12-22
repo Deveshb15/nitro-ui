@@ -3,7 +3,7 @@ internal import NitroModules
 
 enum WebSocketURL {
   static func parse(_ value: String) throws -> URL {
-    guard let url = URL(string: value),
+    guard let url = URL(encoding: value),
       let scheme = url.scheme?.lowercased(),
       scheme == "ws" || scheme == "wss",
       let host = url.host, !host.isEmpty,

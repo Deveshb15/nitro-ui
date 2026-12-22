@@ -77,6 +77,17 @@ describe('Fetch - Basic GET', () => {
   })
 })
 
+describe('Fetch - Query encoding', () => {
+  // `[`, `|`, spaces and non-ASCII letters used to make iOS encode the whole query again, so `%20` arrived as `%2520`.
+  for (const name of ['filter[name]', 'full name', 'größe', '100%']) {
+    it(`keeps an encoded value next to "${name}"`, async () => {
+      const res = await fetch(`${BASE}/get?${name}=1&city=${encodeURIComponent('New York & Köln')}`)
+      const { args } = await res.json() as { args: Record<string, string> }
+      expect(args).toEqual({ [name]: '1', city: 'New York & Köln' })
+    })
+  }
+})
+
 describe('Fetch - Response charset', () => {
   for (const value of ['iso-8859-1', 'ISO-8859-1', '"iso-8859-1"']) {
     it(`decodes a body declared as charset=${value}`, async () => {

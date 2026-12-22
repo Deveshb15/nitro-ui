@@ -63,7 +63,7 @@ enum MultipartPart {
       let url = URL(fileURLWithPath: uri)
       return try Data(contentsOf: url)
     }
-    guard let url = URL(string: uri) else { throw RuntimeError("Invalid FormData file URI: \(uri)") }
+    guard let url = URL(encoding: uri) else { throw RuntimeError("Invalid FormData file URI: \(uri)") }
     if url.isFileURL { return try Data(contentsOf: url) }
     let scheme = url.scheme?.lowercased()
     guard scheme == "http" || scheme == "https" else { throw RuntimeError("Unsupported FormData file URI: \(uri)") }

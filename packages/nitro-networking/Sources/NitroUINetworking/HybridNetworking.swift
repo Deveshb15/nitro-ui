@@ -5,7 +5,7 @@ final class HybridNetworking: HybridNetworkingSpec {
   static let session = URLSession(configuration: .default)
 
   static func fetch(url: String, options: RequestOptions?, cancellation: (any HybridFetchCancellationSpec)?) throws -> any Promise<any HybridResponseSpec> {
-    guard let url = URL(string: url) else {
+    guard let url = URL(encoding: url) else {
       let error = RuntimeError("Invalid URL: \"\(url)\"")
       return .rejected(with: error)
     }
