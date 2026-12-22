@@ -1,5 +1,6 @@
 import { Android, iOS, type HybridObject } from "nitro-core";
 import type { View } from "../View.nitro";
+import type { Point } from "./PanGestureRecognizer.nitro";
 
 export * from "#nitro/GestureRecognizer";
 
@@ -57,4 +58,10 @@ export declare class GestureRecognizer extends HybridObject {
     isEnabled: boolean;
 
     readonly state: GestureRecognizerState
+
+    /**
+     * Returns where the touch is in the coordinate system of the given view.
+     * With several touches, this is their centroid.
+     */
+    location(inView: View): Point;
 }

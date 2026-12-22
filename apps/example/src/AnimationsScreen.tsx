@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   AnimationCurve,
   GestureRecognizerState,
+  LongPressGestureRecognizer,
   PanGestureRecognizer,
   ScrollView,
   ScrollViewContent,
@@ -145,6 +146,23 @@ export function AnimationsScreen() {
     return [pan]
   }, [])
 
+  const [touch, setTouch] = useState('Hold the stage, then drag to see the touch position in the stage and the box.')
+  const hold = useMemo(() => {
+    const press = new LongPressGestureRecognizer()
+    press.onLongPress = (recognizer, view) => {
+      const boxView = box.current
+      if (boxView === null) return
+      const stage = recognizer.location(view)
+      const inBox = recognizer.location(boxView)
+      const stageX = Math.round(stage.x)
+      const stageY = Math.round(stage.y)
+      const boxX = Math.round(inBox.x)
+      const boxY = Math.round(inBox.y)
+      setTouch(`Stage (${stageX}, ${stageY}) · Box (${boxX}, ${boxY})`)
+    }
+    return [press]
+  }, [])
+
   const measure = useCallback(() => {
     const view = box.current
     if (view === null) return
@@ -156,7 +174,7 @@ export function AnimationsScreen() {
   return (
     <ScrollView ref={scrollView} layout={{ flex: 1 }}>
       <ScrollViewContent layout={{ padding: 20, gap: 16 }}>
-        <View layout={{ height: 260, alignItems: 'center', justifyContent: 'center' }}>
+        <View layout={{ height: 260, alignItems: 'center', justifyContent: 'center' }} gestureRecognizers={hold}>
           <View
             ref={box}
             gestureRecognizers={boxGestures}
@@ -165,6 +183,7 @@ export function AnimationsScreen() {
           />
         </View>
         <Text>Swipe the box left or right to translate it. Tap it to scale it, or double-tap it to reset it.</Text>
+        <Text fontSize={13} color="gray">{touch}</Text>
         <View layout={{ flexDirection: 'row', gap: 8 }}>
           <Button label="Timing" selected={mode === 'timing'} onTap={() => setMode('timing')} />
           <Button label="Spring" selected={mode === 'spring'} onTap={() => setMode('spring')} />

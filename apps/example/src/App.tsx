@@ -10,6 +10,7 @@ import {
   useWindowScene,
 } from "nitro-ui-renderer";
 import { Text } from './Text';
+import { isTouchInside } from './isTouchInside';
 import { createContext, useContext, useLayoutEffect, useMemo, useState } from "react";
 import {
   createBottomTabNavigator,
@@ -106,7 +107,9 @@ function Item({ text, onTap }: { text: string; onTap?: () => void }) {
   const press = useMemo(() => {
     const gesture = new LongPressGestureRecognizer();
     gesture.minimumPressDuration = 0;
-    gesture.onLongPress = ({ state }, view) => {
+    gesture.onLongPress = (recognizer, view) => {
+      const { state } = recognizer;
+      const releasedInside = state === GestureRecognizerState.Ended && isTouchInside(recognizer, view);
       if (state === GestureRecognizerState.Began) {
         const animator = view.animate(0.2, AnimationCurve.Linear, () => {
           view.setScale(0.98, 0.98, 0.98);
@@ -124,9 +127,7 @@ function Item({ text, onTap }: { text: string; onTap?: () => void }) {
         animator.startAnimation();
       }
 
-      if (state === GestureRecognizerState.Ended) {
-        onTap?.();
-      }
+      if (releasedInside) onTap?.();
     };
     return gesture;
   }, [onTap]);

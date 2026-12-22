@@ -51,7 +51,8 @@ class TouchArbiter internal constructor(private val root: View) {
    * The action of the event the root is dispatching when the participants already received it, or -1. A view that
    * takes the touch during that dispatch sends `ACTION_CANCEL`, which the participants did not receive yet.
    */
-  private var deliveredAction = NOT_DELIVERED
+  internal var deliveredAction = NOT_DELIVERED
+    private set
 
   /** Whether the root is dispatching `ACTION_DOWN`. The participants get it after dispatch. */
   internal var dispatchingDown = true
@@ -293,6 +294,15 @@ class TouchArbiter internal constructor(private val root: View) {
   /** Hands [event] to the participants, innermost view first. */
   private fun deliver(event: MotionEvent) {
     deliveredAction = event.actionMasked
+    // A child's callback can read an ancestor's scroll pan before Android dispatches this event to the scroll view.
+    if (deliveredAction != MotionEvent.ACTION_DOWN) {
+      for (index in members.indices) {
+        val member = members[index]
+        if (member.view === root) continue
+        val scroll = member.gesture as? HybridScrollPanGestureRecognizer ?: continue
+        scroll.updateLocation(root, event)
+      }
+    }
     // A gesture's callback can detach a view, and that view's gestures leave during the loop.
     for (index in participants.indices.reversed()) delivering.add(participants[index])
     try {

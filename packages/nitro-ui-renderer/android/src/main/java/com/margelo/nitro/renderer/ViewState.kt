@@ -297,18 +297,8 @@ class ViewState(
   }
 
   override fun getFrameInWindow(): Frame {
-    // Each view's matrix holds its translation, scale and rotation. Its position and the parent's scroll offset
-    // place it in the parent, up to the root view, whose position is the window's origin.
     val matrix = windowMatrix
-    matrix.reset()
-    var current: View = view
-    while (true) {
-      matrix.postConcat(current.matrix)
-      matrix.postTranslate(current.left.toFloat(), current.top.toFloat())
-      val parent = current.parent as? View ?: break
-      matrix.postTranslate(-parent.scrollX.toFloat(), -parent.scrollY.toFloat())
-      current = parent
-    }
+    view.getMatrixToWindow(matrix)
     val rect = windowRect
     rect.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
     matrix.mapRect(rect)
@@ -510,4 +500,22 @@ class ViewState(
 
 interface NativeView {
   val nativeState: ViewState
+}
+
+internal fun View.getMatrixToWindow(matrix: Matrix) {
+  // Each view's matrix holds its translation, scale and rotation. Its position and the parent's scroll offset
+  // place it in the parent, up to the root view, whose position is the window's origin.
+  matrix.reset()
+  var current: View = this
+  while (true) {
+    matrix.postConcat(current.matrix)
+    val left = current.left.toFloat()
+    val top = current.top.toFloat()
+    matrix.postTranslate(left, top)
+    val parent = current.parent as? View ?: break
+    val scrollX = parent.scrollX.toFloat()
+    val scrollY = parent.scrollY.toFloat()
+    matrix.postTranslate(-scrollX, -scrollY)
+    current = parent
+  }
 }

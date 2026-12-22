@@ -29,6 +29,7 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
     }
 
   private val handler = createMainHandler()
+  private val touch = GestureLocation()
   private var x = 0f
   private var y = 0f
   private var taps = 0
@@ -41,12 +42,18 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
   // Like UIKit, a tap that needs more taps fails when the next one does not start in time.
   private val failAfterTimeout = Runnable { if (state == GestureRecognizerState.POSSIBLE) fail() }
 
+  override fun location(inView: HybridViewSpec) = touch.locate(inView)
+
   override fun onTouch(host: ViewState, event: MotionEvent) {
     if (!isEnabled) {
       cancel(host.owner)
       return
     }
     numberOfTouches = event.pointerCount.toDouble()
+    // Recognition happens on the final up. Keep the centroid from when all fingers were still present.
+    if (numberOfTouches == numberOfTouchesRequired) {
+      touch.update(host.view, event, includeLifted = true)
+    }
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
         handler.removeCallbacks(failAfterTimeout)
@@ -58,6 +65,13 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
         maxTouches = 1
       }
       MotionEvent.ACTION_POINTER_DOWN -> maxTouches = maxOf(maxTouches, event.pointerCount)
+      MotionEvent.ACTION_POINTER_UP -> {
+        // When the first finger lifts, the next move's index zero belongs to another finger.
+        if (event.actionIndex == 0) {
+          x = event.getX(1)
+          y = event.getY(1)
+        }
+      }
       MotionEvent.ACTION_MOVE -> {
         val distance = hypot(event.x - x, event.y - y)
         val slop = ViewConfiguration.get(host.view.context).scaledTouchSlop
@@ -89,6 +103,8 @@ class HybridTapGestureRecognizer : HybridTapGestureRecognizerSpec(), AndroidGest
 
   override fun onClick(view: HybridViewSpec): Boolean {
     if (!isEnabled || numberOfTapsRequired != 1.0 || numberOfTouchesRequired != 1.0) return false
+    val host = ViewState.of(view)
+    touch.center(host.view)
     state = GestureRecognizerState.POSSIBLE
     return recognize(view)
   }
