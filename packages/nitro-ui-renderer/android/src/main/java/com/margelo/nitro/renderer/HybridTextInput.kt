@@ -4,6 +4,8 @@ import android.graphics.Color
 import android.text.InputType
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import androidx.fragment.app.FragmentActivity
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.ErrorSource
 import com.margelo.nitro.core.UncaughtErrorReporter
@@ -15,7 +17,7 @@ private constructor(
   private val editor: NativeTextInputView,
   override val multiline: Boolean,
   override val nativeState: ViewState,
-) : HybridTextInputSpec(), NativeView, ViewOperations by nativeState {
+) : HybridTextInputSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
   private var beforeChange: Callback<(TextInputEdit) -> String>? = null
   private var pendingText: String? = null
   private var previous: TextInputChange
@@ -40,7 +42,20 @@ private constructor(
       }
     }
     editor.onNativeChange = ::didChange
+    AndroidHost.register(this)
   }
+
+  override fun onActivityAttached(activity: FragmentActivity) {
+    // Android reads the theme only when it creates a view, so a new one has the current colors.
+    val themed = EditText(editor.context)
+    editor.setTextColor(themed.textColors)
+    editor.highlightColor = themed.highlightColor
+    val previousSize = editor.textSize
+    editor.textSize = FONT_SIZE
+    if (editor.textSize != previousSize) contentSizeChanged()
+  }
+
+  override fun onActivityDetached() {}
 
   override val text: String
     get() = editor.text.toString()
@@ -160,10 +175,12 @@ private constructor(
   }
 
   companion object : HybridTextInputSpec.Companion {
+    private const val FONT_SIZE = 17f
+
     fun create(multiline: Boolean): HybridTextInput {
       val editor = NativeTextInputView(AndroidHost.context)
       editor.setHintTextColor(Color.GRAY)
-      editor.textSize = 17f
+      editor.textSize = FONT_SIZE
       editor.includeFontPadding = false
       editor.minWidth = 0
       editor.minHeight = 0
