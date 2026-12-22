@@ -142,14 +142,32 @@ public extension NativeImage {
     guard targetHeight > 0 else {
       throw RuntimeError("Height cannot be less than 0! (startY: \(startY) - endY: \(endY) = \(targetHeight))")
     }
-    guard let cgImage = uiImage.cgImage else {
-      throw RuntimeError("This image does not have an underlying .cgImage!")
-    }
-
     let targetRect = CGRect(x: startX,
                             y: startY,
                             width: targetWidth,
                             height: targetHeight)
+    // `cropping(to:)` takes stored pixels, which differ from the shown image if it has an orientation or a scale.
+    guard uiImage.imageOrientation == .up, uiImage.scale == 1 else {
+      let scale = uiImage.scale
+      let toPixels = CGAffineTransform(scaleX: scale, y: scale)
+      let imageRect = CGRect(origin: .zero, size: uiImage.size).applying(toPixels)
+      let pixelRect = targetRect.applying(toPixels).integral.intersection(imageRect)
+      guard !pixelRect.isEmpty else {
+        throw RuntimeError("Failed to crop image to \(targetRect)!")
+      }
+      let visibleRect = pixelRect.applying(toPixels.inverted())
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = scale
+      let renderer = UIGraphicsImageRenderer(size: visibleRect.size, format: format)
+      let croppedImage = renderer.image { _ in
+        uiImage.draw(at: CGPoint(x: -visibleRect.minX, y: -visibleRect.minY))
+      }
+      return try HybridImage(uiImage: croppedImage)
+    }
+
+    guard let cgImage = uiImage.cgImage else {
+      throw RuntimeError("This image does not have an underlying .cgImage!")
+    }
     guard let croppedCgImage = cgImage.cropping(to: targetRect) else {
       throw RuntimeError("Failed to crop CGImage to \(targetRect)!")
     }
