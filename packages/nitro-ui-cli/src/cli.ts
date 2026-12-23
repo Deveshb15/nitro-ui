@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-import { existsSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { diskCasing } from './diskCasing'
 
 try {
   const { values, positionals } = parseArgs({
@@ -47,12 +47,8 @@ try {
     },
   })
   const workingDirectory = process.cwd()
-  const typedRoot = resolve(values.root ?? workingDirectory)
   // On a case-insensitive disk, a root typed with another casing would give the bundle two copies of each shared package.
-  // Only the native version returns the drive letter's real casing on Windows.
-  const realRoot = existsSync(typedRoot) ? realpathSync.native(typedRoot) : typedRoot
-  // A symlinked root stays as typed, because relative paths such as `--output ../dist` start from it.
-  const root = realRoot.toLowerCase() === typedRoot.toLowerCase() ? realRoot : typedRoot
+  const root = diskCasing(resolve(values.root ?? workingDirectory))
   // Like other path options, a relative env file is resolved against the app root.
   const envFileOption = values['env-file']
   const envFile = envFileOption === undefined ? undefined : resolve(root, envFileOption)

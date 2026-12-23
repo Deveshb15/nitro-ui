@@ -1,17 +1,18 @@
 import { expect, test } from 'bun:test'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { diskCasing } from '../src/diskCasing'
 
 const cli = join(import.meta.dir, '../src/cli.ts')
 // A path with another casing only opens the same file on macOS and Windows.
 const isCaseInsensitive = existsSync(import.meta.path.toUpperCase())
 
-test.skipIf(isCaseInsensitive === false)('bundles a shared package once when the root is typed with another casing', async () => {
-  const workspace = await mkdtemp(join(await realpath(tmpdir()), 'nitro-ui-root-casing-'))
+for (const parent of ['folder', 'links/symlink']) test.skipIf(isCaseInsensitive === false)(`bundles a shared package once when the root is typed with another casing in ${parent}`, async () => {
+  const directory = await mkdtemp(join(await realpath(tmpdir()), 'nitro-ui-root-casing-'))
   try {
-    const app = join(workspace, 'app')
+    const workspace = join(directory, 'folder/workspace')
     const files = {
       'node_modules/shared/package.json': '{ "name": "shared", "version": "1.0.0", "main": "index.js" }',
       'node_modules/shared/index.js': 'globalThis.sharedCopies = (globalThis.sharedCopies ?? 0) + 1\nexport const shared = {}\n',
@@ -29,14 +30,29 @@ test.skipIf(isCaseInsensitive === false)('bundles a shared package once when the
     // A junction, so Windows needs no permission for it. An absolute link leaves the typed casing, as a workspace link does there.
     await symlink(join(workspace, 'lib'), join(workspace, 'node_modules/lib'), 'junction')
 
-    const typedRoot = join(dirname(workspace), basename(workspace).toUpperCase(), 'app')
-    const output = join(app, 'out.js')
-    const child = Bun.spawn([process.execPath, cli, 'bundle', '--platform', 'ios', '--root', typedRoot, '--output', output], { cwd: app, stdout: 'pipe', stderr: 'pipe' })
+    await mkdir(join(directory, 'links'))
+    await symlink(join(directory, 'folder'), join(directory, 'links/symlink'), 'junction')
+
+    const typedRoot = join(directory, parent.toUpperCase(), 'WORKSPACE/app')
+    const child = Bun.spawn([process.execPath, cli, 'bundle', '--platform', 'ios', '--root', typedRoot, '--output', '../../../out.js'], { cwd: workspace, stdout: 'pipe', stderr: 'pipe' })
     const errors = await new Response(child.stderr).text()
     expect(await child.exited, errors).toBe(0)
-    const code = await readFile(output, 'utf8')
+    // Next to the folder or the symlink, whichever the root was typed with.
+    const code = await readFile(join(directory, dirname(parent), 'out.js'), 'utf8')
     expect(code.match(/globalThis\.sharedCopies =/g)).toHaveLength(1)
   } finally {
-    await rm(workspace, { recursive: true, force: true })
+    await rm(directory, { recursive: true, force: true })
   }
 }, 30_000)
+
+test.skipIf(isCaseInsensitive === false)('finds the casing below a folder that cannot be read', async () => {
+  const directory = await mkdtemp(join(await realpath(tmpdir()), 'nitro-ui-root-casing-'))
+  try {
+    await mkdir(join(directory, 'app'))
+    await chmod(directory, 0o111)
+    expect(diskCasing(join(directory, 'APP'))).toBe(join(directory, 'app'))
+  } finally {
+    await chmod(directory, 0o755)
+    await rm(directory, { recursive: true, force: true })
+  }
+})
