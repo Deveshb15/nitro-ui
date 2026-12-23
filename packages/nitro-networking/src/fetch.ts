@@ -92,21 +92,27 @@ export class FetchResponse {
         if (this.consumed !== 'bulk') this.removeAbortListener = this.cancellation?.onAbort((reason) => controller.error(reason))
       },
       pull: async (controller) => {
-        if (this.consumed === 'bulk') throw new TypeError('Response body has already been consumed.')
-        this.consumed = 'stream'
-        this.cancellation?.throwIfAborted()
-        let chunk: ArrayBuffer | undefined
-        if (this.shared.cloned) {
-          const whole = await observe(this.response.arrayBuffer())
-          if (whole.byteLength > 0) controller.enqueue(new Uint8Array(whole))
-        } else {
-          chunk = await observe(this.response.readBodyChunk())
-        }
-        if (chunk === undefined) {
+        try {
+          if (this.consumed === 'bulk') throw new TypeError('Response body has already been consumed.')
+          this.consumed = 'stream'
+          this.cancellation?.throwIfAborted()
+          let chunk: ArrayBuffer | undefined
+          if (this.shared.cloned) {
+            const whole = await observe(this.response.arrayBuffer())
+            if (whole.byteLength > 0) controller.enqueue(new Uint8Array(whole))
+          } else {
+            chunk = await observe(this.response.readBodyChunk())
+          }
+          if (chunk === undefined) {
+            this.removeAbortListener?.()
+            controller.close()
+          } else {
+            controller.enqueue(new Uint8Array(chunk))
+          }
+        } catch (error) {
+          // An errored stream never calls cancel, so the listener would keep this response alive until an abort.
           this.removeAbortListener?.()
-          controller.close()
-        } else {
-          controller.enqueue(new Uint8Array(chunk))
+          throw error
         }
       },
       cancel: () => {
