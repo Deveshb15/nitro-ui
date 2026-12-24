@@ -178,13 +178,12 @@ private constructor(
     val parent = parentController ?: return
     if (parent.fragment.isAdded) {
       val manager = parent.fragment.childFragmentManager
-      check(!manager.isStateSaved) { "Detach navigation while the Activity is active." }
       val transaction = manager.beginTransaction()
-      for (screen in screens) {
-        val fragment = screen.fragment
-        if (fragment.isAdded) transaction.remove(fragment)
+      for (fragment in manager.fragments) {
+        if (fragment.id == content.id) transaction.remove(fragment)
       }
-      transaction.commitNow()
+      // React can unmount the tabs while the Activity is stopped. Fragments are never restored from saved state, so none is lost.
+      transaction.commitNowAllowingStateLoss()
     }
     boundLifecycle?.removeObserver(lifecycle)
     boundLifecycle = null

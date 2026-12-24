@@ -282,18 +282,19 @@ private constructor(
     val parent = parentController ?: return
     clearBackGesture()
     val manager = if (parent.fragment.isAdded) parent.fragment.childFragmentManager else null
-    check(manager?.isStateSaved != true) { "Detach navigation while the Activity is active." }
     for (screen in screens) releaseScreenSurface(screen)
     if (manager != null) {
+      // React can unmount a stack while the Activity is stopped. Fragments are never restored from saved state, so none is lost.
       // A sheet keeps its screen's fragment in a manager of its own, so the sheets close before the screens leave.
-      for (sheet in presentedModals) if (sheet.isAdded) sheet.dismissNow()
+      val sheets = manager.beginTransaction()
+      for (sheet in presentedModals) if (sheet.isAdded) sheets.remove(sheet)
+      sheets.commitNowAllowingStateLoss()
       presentedModals.clear()
       val transaction = manager.beginTransaction()
-      for (screen in screens) {
-        val fragment = screen.fragment
-        if (fragment.isAdded) transaction.remove(fragment)
+      for (fragment in manager.fragments) {
+        if (fragment.id == content.id) transaction.remove(fragment)
       }
-      transaction.commitNow()
+      transaction.commitNowAllowingStateLoss()
     }
     boundLifecycle?.removeObserver(lifecycle)
     boundLifecycle = null
@@ -496,8 +497,9 @@ private constructor(
   private fun updateModals(manager: FragmentManager, modals: List<HybridNavigationScreen>, animated: Boolean) {
     // Each sheet is its own window, so closing one leaves the sheets above it open.
     val closing = presentedModals.filter { it.screen !in modals }
+    // The animation can finish after the Activity saves state. NitroActivity rebuilds fragments from JS.
     // A split moves its inspector out of a sheet without waiting for the sheet to slide away.
-    for (sheet in closing) if (animated) sheet.dismiss() else sheet.dismissNow()
+    for (sheet in closing) if (animated) sheet.dismissAllowingStateLoss() else sheet.dismissNow()
     presentedModals.removeAll(closing)
     closingModals.removeAll { !it.isAdded }
     if (animated) closingModals.addAll(closing)
