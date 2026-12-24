@@ -1,6 +1,6 @@
 {
   "name": "nitro-ui-glass",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "dependencies": {
     "nitro-core": "catalog:",
     "react": "19.3.0",

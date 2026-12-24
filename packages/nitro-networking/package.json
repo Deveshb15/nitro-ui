@@ -1,6 +1,6 @@
 {
   "name": "nitro-networking",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "dependencies": {
     "event-target-shim": "5.0.1",
     "nitro-core": "catalog:",
