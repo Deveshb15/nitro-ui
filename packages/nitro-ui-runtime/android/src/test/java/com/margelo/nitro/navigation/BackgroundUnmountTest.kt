@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentContainerView
 import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.HybridViewController
+import java.time.Duration
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -71,20 +72,62 @@ class BackgroundUnmountTest {
     return stack
   }
 
-  @Test fun theNextStackShowsAfterAStackWithAnOpenSheetUnmounts() {
+  private fun finishAnimations() {
+    val main = Looper.getMainLooper()
+    val clock = shadowOf(main)
+    val duration = Duration.ofSeconds(1)
+    clock.idleFor(duration)
+  }
+
+  private fun startSheetDismissal(home: HybridNavigationScreen): HybridNavigationStack {
     val settings = HybridNavigationScreen.constructor()
     settings.presentation = ScreenPresentation.MODAL
-    val stack = mountStack(HybridNavigationScreen.constructor(), settings)
-    assertEquals("A card and a sheet", 2, fragments.size)
+    val stack = mountStack(home, settings)
+    finishAnimations()
+    stack.removeChild(settings)
+    assertEquals("The sheet is still closing", 2, fragments.size)
+    return stack
+  }
 
+  private fun assertLoginReplaces(stack: HybridNavigationStack) {
     val login = HybridNavigationScreen.constructor()
     inBackground {
       stack.removeFromParent()
-      (stack.nativeState.view.parent as ViewGroup).removeView(stack.nativeState.view)
+      val container = stack.nativeState.view.parent as ViewGroup
+      container.removeView(stack.nativeState.view)
       mountStack(login)
+      finishAnimations()
     }
-    assertEquals(listOf(login.fragment), fragments)
-    assertEquals(View.VISIBLE, login.fragment.requireView().visibility)
+    val expected = listOf(login.fragment)
+    assertEquals(expected, fragments)
+    val view = login.fragment.requireView()
+    assertEquals(View.VISIBLE, view.visibility)
+  }
+
+  @Test fun theNextStackShowsAfterAStackWithAnOpenSheetUnmounts() {
+    val home = HybridNavigationScreen.constructor()
+    val settings = HybridNavigationScreen.constructor()
+    settings.presentation = ScreenPresentation.MODAL
+    val stack = mountStack(home, settings)
+    assertEquals("A card and a sheet", 2, fragments.size)
+    assertLoginReplaces(stack)
+  }
+
+  @Test fun theNextStackShowsWhenThePreviousStackUnmountsDuringSheetDismissal() {
+    val home = HybridNavigationScreen.constructor()
+    val stack = startSheetDismissal(home)
+    assertLoginReplaces(stack)
+  }
+
+  @Test fun aSheetCanFinishClosingInTheBackgroundWhileTheStackStaysMounted() {
+    val home = HybridNavigationScreen.constructor()
+    startSheetDismissal(home)
+    val expected = listOf(home.fragment)
+    inBackground {
+      finishAnimations()
+      assertEquals(expected, fragments)
+    }
+    assertEquals(expected, fragments)
   }
 
   @Test fun tabsLeaveNoScreensBehind() {

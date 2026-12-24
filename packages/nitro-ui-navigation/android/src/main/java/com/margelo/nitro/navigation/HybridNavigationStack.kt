@@ -487,8 +487,9 @@ private constructor(
     val modals = screens.filter { it !== screens.first() && it.presentation == ScreenPresentation.MODAL }
     // Each sheet is its own window, so closing one leaves the sheets above it open.
     val closing = presentedModals.filter { it.screen !in modals }
+    // The animation can finish after the Activity saves state. NitroActivity rebuilds fragments from JS.
     // A split moves its inspector out of a sheet without waiting for the sheet to slide away.
-    for (sheet in closing) if (animated) sheet.dismiss() else sheet.dismissNow()
+    for (sheet in closing) if (animated) sheet.dismissAllowingStateLoss() else sheet.dismissNow()
     presentedModals.removeAll(closing)
     closingModals.removeAll { !it.isAdded }
     if (animated) closingModals.addAll(closing)
