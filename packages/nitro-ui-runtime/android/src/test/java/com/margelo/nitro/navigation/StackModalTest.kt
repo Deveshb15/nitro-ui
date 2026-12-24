@@ -84,6 +84,19 @@ class StackModalTest {
     assertEquals(emptyList<HybridNavigationScreen>(), openSheets)
   }
 
+  @Test fun replacingTheScreenUnderAnOpenSheetKeepsTheSheetVisible() {
+    val login = HybridNavigationScreen.constructor()
+    stack.removeChild(home)
+    stack.insertBefore(login, settings)
+    idle()
+    assertShown(login)
+    val expected = listOf(settings)
+    assertEquals(expected, openSheets)
+    assertTrue(settings.fragment.parentFragment is ModalSheet)
+    val view = settings.fragment.requireView()
+    assertTrue(view.isShown)
+  }
+
   @Test fun aSheetAboveTheNewFirstScreenStaysOpen() {
     val confirm = modal()
     stack.appendChild(confirm)

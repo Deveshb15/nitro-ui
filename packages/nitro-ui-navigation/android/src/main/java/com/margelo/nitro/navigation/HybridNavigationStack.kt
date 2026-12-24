@@ -444,6 +444,10 @@ private constructor(
     val sheets = presentedModals.filter { it.screen in cards }
     for (sheet in sheets) sheet.dismissNow()
     presentedModals.removeAll(sheets)
+    // When React inserts a new card below the same screen, the sheet needs its fragment back
+    // immediately. An exit animation keeps it in the card container after commitNow().
+    val modals = screens.filter { it !== screens.first() && it.presentation == ScreenPresentation.MODAL }
+    val animateExit = animated && modals.none { it.fragment.id == content.id }
     val expected = cards.map { it.fragment }
     val next = cards.lastOrNull()
     val active = next?.fragment
@@ -452,13 +456,15 @@ private constructor(
     val transaction = manager.beginTransaction()
     transaction.setReorderingAllowed(true)
     val sharedTransition =
-      if (animated && previous != null && next != null && previous !== next && content.isLaidOut) {
+      if (animateExit && previous != null && next != null && previous !== next && content.isLaidOut) {
         sharedElementTransition(transaction, previous, next)
       } else {
         null
       }
-    if (animated && content.isAttachedToWindow)
-      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+    if (animated && content.isAttachedToWindow) {
+      val exit = if (animateExit) android.R.anim.fade_out else 0
+      transaction.setCustomAnimations(android.R.anim.fade_in, exit)
+    }
     for (fragment in manager.fragments) {
       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
     }
@@ -484,11 +490,10 @@ private constructor(
     } finally {
       active?.sharedElementEnterTransition = null
     }
-    updateModals(manager, animated)
+    updateModals(manager, modals, animated)
   }
 
-  private fun updateModals(manager: FragmentManager, animated: Boolean) {
-    val modals = screens.filter { it !== screens.first() && it.presentation == ScreenPresentation.MODAL }
+  private fun updateModals(manager: FragmentManager, modals: List<HybridNavigationScreen>, animated: Boolean) {
     // Each sheet is its own window, so closing one leaves the sheets above it open.
     val closing = presentedModals.filter { it.screen !in modals }
     // A split moves its inspector out of a sheet without waiting for the sheet to slide away.
