@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
 import { Label } from "../hybrids";
 import { registerView } from "../ViewRegistry";
 import { viewPropsSetters } from "../ViewPropSetters";
@@ -8,7 +8,7 @@ import { processColor, type ColorValue } from "../ColorValue";
 import type { TextRun } from "../specs/Label.nitro";
 import type { View } from "../specs/View.nitro";
 
-/** A string, a nested {@linkcode Text}, or nothing. */
+/** A string, a nested {@linkcode Text}, a Fragment of these, or nothing. */
 export type TextChild = string | ReactElement<TextProps> | boolean | null | undefined;
 /** Text content: a child or a nested list of children, such as the result of `map`. */
 export type TextChildren = TextChild | TextChildren[];
@@ -139,8 +139,12 @@ function collectRuns(content: TextChildren, style: Omit<TextRun, "text">, runs: 
     if (text.length > 0) runs.push({ ...style, text: text });
     return;
   }
+  if (content.type === Fragment) {
+    collectRuns(content.props.children, style, runs);
+    return;
+  }
   if (content.type !== Text) {
-    throw new Error("Text children must be strings or Text elements from nitro-ui-renderer. A component that renders a Text cannot be nested.");
+    throw new Error("Text children must be strings, Fragments or Text elements from nitro-ui-renderer. A component that renders a Text cannot be nested.");
   }
   const { color, fontWeight, textDecorationLine, onPress, children, text } = content.props;
   const nestedStyle: Omit<TextRun, "text"> = {

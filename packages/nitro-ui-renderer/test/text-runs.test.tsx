@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, test } from 'bun:test'
-import { Component, type ReactNode } from 'react'
+import { Component, Fragment, type ReactNode } from 'react'
 import { FakeLabel, Text, View, mount } from './listHarness'
 
 const originalWarn = console.warn
@@ -30,6 +30,23 @@ test('nested Text becomes runs that inherit the style of the Text around them', 
     { text: 'of service', color: 0xff0000ff, fontWeight: 'bold', onPress: open },
     { text: '.' },
   ])
+  tree.unmount()
+})
+
+test('a Fragment only groups its children, at any depth', () => {
+  const open = () => {}
+  const { tree, label } = mountText(
+    <Text>Read <>your <Text onPress={open}><>in</><Fragment key="box">box</Fragment></Text></></Text>,
+  )
+  expect(label.runs).toEqual([
+    { text: 'Read ' },
+    { text: 'your ' },
+    { text: 'in', onPress: open },
+    { text: 'box', onPress: open },
+  ])
+  tree.render(<Text>Read <>it</></Text>)
+  expect(label.runs).toBeUndefined()
+  expect(label.text).toBe('Read it')
   tree.unmount()
 })
 

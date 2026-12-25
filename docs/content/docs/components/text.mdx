@@ -48,7 +48,7 @@ export function Consent({ onOpenTerms }: { onOpenTerms: () => void }) {
 }
 ```
 
-A nested `Text` uses only `color`, `fontWeight`, `textDecorationLine`, `onPress` and its children. Unset values come from the outer `Text`. Each nested element must be the `Text` from `nitro-ui-renderer`, not a component that wraps it. VoiceOver lists each pressable part as an action, and TalkBack lists it as a link.
+A nested `Text` uses only `color`, `fontWeight`, `textDecorationLine`, `onPress` and its children. Unset values come from the outer `Text`. Each nested element must be the `Text` from `nitro-ui-renderer` or a Fragment, not a component that wraps `Text`. VoiceOver lists each pressable part as an action, and TalkBack lists it as a link.
 
 ## Draw one line faster on iOS
 
