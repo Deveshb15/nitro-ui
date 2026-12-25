@@ -1,12 +1,22 @@
 package com.margelo.nitro.navigation
 
+import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.HybridViewController
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -30,8 +40,13 @@ class StackModalTest {
   private lateinit var home: HybridNavigationScreen
   private lateinit var settings: HybridNavigationScreen
 
+  private val sheets
+    get() = parent.fragment.childFragmentManager.fragments.filterIsInstance<ModalSheet>()
+
   private val openSheets
-    get() = parent.fragment.childFragmentManager.fragments.filterIsInstance<ModalSheet>().map { it.screen }
+    get() = sheets.map { it.screen }
+
+  private fun openDialog() = sheets.single().requireDialog() as BottomSheetDialog
 
   @Before fun openSettingsSheet() {
     activity.setTheme(com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar)
@@ -106,5 +121,89 @@ class StackModalTest {
     idle()
     assertShown(settings)
     assertEquals(listOf(confirm), openSheets)
+  }
+
+  @Test fun aSheetClosesWhenItsScreenIsRemovedDuringADrag() {
+    val dialog = openDialog()
+    val window = dialog.window!!.decorView
+    val handle = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
+    val start = IntArray(2).also { handle.getLocationInWindow(it) }
+    val down = SystemClock.uptimeMillis()
+    var y = start[1] + 10f
+    fun touch(action: Int) {
+      val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, start[0] + handle.width / 2f, y, 0)
+      window.dispatchTouchEvent(event)
+      event.recycle()
+      shadowOf(Looper.getMainLooper()).idleFor(16, TimeUnit.MILLISECONDS)
+    }
+    fun drag(steps: Int) = repeat(steps) {
+      y += 5
+      touch(MotionEvent.ACTION_MOVE)
+    }
+
+    touch(MotionEvent.ACTION_DOWN)
+    drag(steps = 10)
+    assertEquals(BottomSheetBehavior.STATE_DRAGGING, dialog.behavior.state)
+    stack.removeChild(settings)
+    drag(steps = 3)
+    touch(MotionEvent.ACTION_UP)
+    shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+    assertEquals(emptyList<HybridNavigationScreen>(), openSheets)
+  }
+
+  @Test fun aSheetClosesWhenItsScreenIsRemovedWhileItsContentScrolls() {
+    val dialog = openDialog()
+    val container = dialog.findViewById<CoordinatorLayout>(com.google.android.material.R.id.coordinator)!!
+    val sheetView = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)!!
+    val content = NestedScrollView(activity)
+    (sheetView as ViewGroup).addView(content, 0)
+    dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+    shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+    container.onStartNestedScroll(sheetView, content, View.SCROLL_AXIS_VERTICAL, ViewCompat.TYPE_TOUCH)
+    container.onNestedPreScroll(content, 0, -50, IntArray(2), ViewCompat.TYPE_TOUCH)
+    assertEquals(BottomSheetBehavior.STATE_DRAGGING, dialog.behavior.state)
+    stack.removeChild(settings)
+    container.onStopNestedScroll(content, ViewCompat.TYPE_TOUCH)
+    shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+    assertEquals(emptyList<HybridNavigationScreen>(), openSheets)
+  }
+
+  /** Dismisses the open sheet like the user does. Android reports that in a later message, so [beforeReport] runs first. */
+  private fun dismissSheet(beforeReport: () -> Unit) {
+    val behavior = openDialog().behavior
+    behavior.addBottomSheetCallback(
+      object : BottomSheetBehavior.BottomSheetCallback() {
+        override fun onStateChanged(bottomSheet: View, newState: Int) {
+          if (newState == BottomSheetBehavior.STATE_HIDDEN) beforeReport()
+        }
+
+        override fun onSlide(bottomSheet: View, slideOffset: Float) {}
+      },
+    )
+    behavior.state = BottomSheetBehavior.STATE_HIDDEN
+    shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+  }
+
+  @Test fun aSheetClosesWhenTheUserAndTheAppCloseItTogether() {
+    dismissSheet { stack.removeChild(settings) }
+    assertEquals(emptyList<HybridNavigationScreen>(), openSheets)
+  }
+
+  @Test fun aSheetClosesWhenTheAppRemovesItsScreenInTheBackground() {
+    dismissSheet {
+      controller.pause().stop().saveInstanceState(Bundle())
+      stack.removeChild(settings)
+    }
+    controller.restart().start().resume()
+    idle()
+    assertEquals(emptyList<HybridNavigationScreen>(), openSheets)
+  }
+
+  @Test fun aSheetClosesWhenItsScreenIsRemovedBeforeItsFirstLayout() {
+    val confirm = modal()
+    stack.appendChild(confirm)
+    stack.removeChild(confirm)
+    shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+    assertEquals(listOf(settings), openSheets)
   }
 }

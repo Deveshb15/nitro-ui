@@ -174,6 +174,33 @@ class ModalSheet : BottomSheetDialogFragment() {
     onUserDismiss()
   }
 
+  /** Slides the sheet away. The animation can finish after the Activity saves state. NitroActivity rebuilds fragments from JS. */
+  fun close() {
+    val dialog = dialog as BottomSheetDialog?
+    if (view?.isLaidOut == true) dialog?.behavior?.let(::keepClosing)
+    // Material never finishes the animation of a sheet that hasn't been laid out yet.
+    else dialog?.dismissWithAnimation = false
+    dismissAllowingStateLoss()
+  }
+
+  /** Stops a finger that is still on the sheet from catching it again and leaving it open. */
+  private fun keepClosing(behavior: BottomSheetBehavior<*>) {
+    behavior.isDraggable = false
+    behavior.addBottomSheetCallback(
+      object : BottomSheetBehavior.BottomSheetCallback() {
+        override fun onStateChanged(bottomSheet: View, newState: Int) {
+          // Material still puts the sheet back when a scroll inside it ends during the animation.
+          val rests = newState == BottomSheetBehavior.STATE_EXPANDED ||
+            newState == BottomSheetBehavior.STATE_HALF_EXPANDED ||
+            newState == BottomSheetBehavior.STATE_COLLAPSED
+          if (rests) behavior.state = BottomSheetBehavior.STATE_HIDDEN
+        }
+
+        override fun onSlide(bottomSheet: View, slideOffset: Float) {}
+      },
+    )
+  }
+
   fun updateHeader() {
     toolbar.title = screen.title ?: ""
     toolbar.visibility = if (screen.headerShown) View.VISIBLE else View.GONE

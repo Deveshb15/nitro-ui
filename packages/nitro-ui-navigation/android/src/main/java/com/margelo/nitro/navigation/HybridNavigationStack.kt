@@ -497,9 +497,8 @@ private constructor(
   private fun updateModals(manager: FragmentManager, modals: List<HybridNavigationScreen>, animated: Boolean) {
     // Each sheet is its own window, so closing one leaves the sheets above it open.
     val closing = presentedModals.filter { it.screen !in modals }
-    // The animation can finish after the Activity saves state. NitroActivity rebuilds fragments from JS.
     // A split moves its inspector out of a sheet without waiting for the sheet to slide away.
-    for (sheet in closing) if (animated) sheet.dismissAllowingStateLoss() else sheet.dismissNow()
+    for (sheet in closing) if (animated) sheet.close() else sheet.dismissNow()
     presentedModals.removeAll(closing)
     closingModals.removeAll { !it.isAdded }
     if (animated) closingModals.addAll(closing)
@@ -520,6 +519,11 @@ private constructor(
   private fun didDismissModal(sheet: ModalSheet) {
     val index = presentedModals.indexOf(sheet)
     val position = screens.indexOf(sheet.screen)
+    // The app can remove the screen of a sheet that the user just dismissed, and then there's nothing left to pop.
+    if (index == -1 || position == -1) {
+      presentedModals.remove(sheet)
+      return
+    }
     while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
     val removed = screens.drop(position)
     for (screen in removed) {
