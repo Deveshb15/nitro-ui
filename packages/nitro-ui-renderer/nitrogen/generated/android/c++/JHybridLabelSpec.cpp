@@ -16,6 +16,10 @@
 #include <NitroUIRenderer/private/JTextAlignment.hpp>
 #include <NitroUIRenderer/private/JEllipsizeMode.hpp>
 #include <NitroUIRenderer/private/JIOSTextRenderer.hpp>
+#include <NitroUIRenderer/private/JTextDecorationLine.hpp>
+#include <NitroUIRenderer/private/JTextRun.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -42,6 +46,8 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridProperty("ellipsizeMode", &JHybridLabelSpec::getEllipsizeMode, &JHybridLabelSpec::setEllipsizeMode);
       clazz.registerHybridProperty("iosRenderer", &JHybridLabelSpec::getIosRenderer);
       clazz.registerHybridProperty("lineCount", &JHybridLabelSpec::getLineCount);
+      clazz.registerHybridProperty("textDecorationLine", &JHybridLabelSpec::getTextDecorationLine, &JHybridLabelSpec::setTextDecorationLine);
+      clazz.registerHybridProperty("runs", &JHybridLabelSpec::getRuns, &JHybridLabelSpec::setRuns);
       clazz.registerHybridConstructor(&JHybridLabelSpec::constructor);
     });
     return hybridClass;
@@ -171,6 +177,24 @@ namespace margelo::nitro::renderer {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getLineCount");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
+  }
+  jni::local_ref<JTextDecorationLine> JHybridLabelSpec::getTextDecorationLine() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTextDecorationLine>()>("getTextDecorationLine");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridLabelSpec::setTextDecorationLine(const jni::local_ref<JTextDecorationLine>& textDecorationLine) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JTextDecorationLine> /* textDecorationLine */)>("setTextDecorationLine");
+    __method(_javaPart, CxxPart::getClass(), textDecorationLine);
+  }
+  jni::local_ref<JOptional<jni::JArrayClass<JTextRun>>> JHybridLabelSpec::getRuns() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JArrayClass<JTextRun>>>()>("getRuns");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridLabelSpec::setRuns(const jni::local_ref<JOptional<jni::JArrayClass<JTextRun>>>& runs) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JArrayClass<JTextRun>>> /* runs */)>("setRuns");
+    __method(_javaPart, CxxPart::getClass(), runs);
   }
 
   // Methods

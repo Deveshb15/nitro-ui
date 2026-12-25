@@ -122,6 +122,10 @@ namespace NitroUIRenderer { class TextAlignment; }
 namespace NitroUIRenderer { class EllipsizeMode; }
 // Forward declaration of `IOSTextRenderer` to properly resolve imports.
 namespace NitroUIRenderer { class IOSTextRenderer; }
+// Forward declaration of `TextDecorationLine` to properly resolve imports.
+namespace NitroUIRenderer { class TextDecorationLine; }
+// Forward declaration of `TextRun` to properly resolve imports.
+namespace NitroUIRenderer { class TextRun; }
 // Forward declaration of `HybridListViewSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridListViewSpec_cxx; }
 // Forward declaration of `ScrollEvent` to properly resolve imports.

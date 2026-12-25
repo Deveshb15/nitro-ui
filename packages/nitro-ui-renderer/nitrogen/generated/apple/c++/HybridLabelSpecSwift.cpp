@@ -98,6 +98,22 @@ namespace margelo::nitro::renderer {
     return _swiftPart.getLineCount();
   }
 
+  ::NitroUIRenderer::TextDecorationLine HybridLabelSpecSwift::getTextDecorationLine() {
+    return _swiftPart.getTextDecorationLine();
+  }
+
+  void HybridLabelSpecSwift::setTextDecorationLine(::NitroUIRenderer::TextDecorationLine textDecorationLine) {
+    return _swiftPart.setTextDecorationLine(textDecorationLine);
+  }
+
+  swift::Optional<swift::Array<::NitroUIRenderer::TextRun>> HybridLabelSpecSwift::getRuns() {
+    return _swiftPart.getRuns();
+  }
+
+  void HybridLabelSpecSwift::setRuns(const swift::Optional<swift::Array<::NitroUIRenderer::TextRun>>& runs) {
+    return _swiftPart.setRuns(runs);
+  }
+
   // Methods
 
   // Constructor
@@ -123,6 +139,8 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridProperty("ellipsizeMode", &HybridLabelSpecSwift::getEllipsizeMode, &HybridLabelSpecSwift::setEllipsizeMode);
       clazz.registerHybridProperty("iosRenderer", &HybridLabelSpecSwift::getIosRenderer);
       clazz.registerHybridProperty("lineCount", &HybridLabelSpecSwift::getLineCount);
+      clazz.registerHybridProperty("textDecorationLine", &HybridLabelSpecSwift::getTextDecorationLine, &HybridLabelSpecSwift::setTextDecorationLine);
+      clazz.registerHybridProperty("runs", &HybridLabelSpecSwift::getRuns, &HybridLabelSpecSwift::setRuns);
       clazz.registerHybridConstructor(&HybridLabelSpecSwift::constructor);
     });
     return hybridClass;

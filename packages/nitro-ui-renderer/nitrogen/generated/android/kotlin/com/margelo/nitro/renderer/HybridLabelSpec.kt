@@ -89,6 +89,18 @@ abstract class HybridLabelSpec: HybridViewSpec() {
   @get:Keep
   abstract val lineCount: Double
 
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var textDecorationLine: TextDecorationLine
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var runs: Array<TextRun>?
+
   // Methods
 
 

@@ -302,9 +302,20 @@ natural line spacing. Changes invalidate native text measurement and layout.
 `fontWeight` accepts `regular`, `medium`, `semibold`, or `bold` for system fonts.
 Non-regular system weights require Android 9 or later.
 
+Nest `Text` to style part of a paragraph. A nested `Text` uses `color`,
+`fontWeight`, `textDecorationLine` and `onPress`, and inherits the rest from its
+parent. The parts render as one native label with attributed text:
+
+```tsx
+<Text>
+  Didn't get a code?{' '}
+  <Text fontWeight="bold" textDecorationLine="underline" onPress={resend}>Resend code</Text>
+</Text>
+```
+
 On iOS, `iosRenderer="core-text"` measures and draws a one-line label with Core
 Text instead of a `UILabel`. That takes less main-thread time and about 30 KB
-more memory for each small text on screen. It accepts the same props and
+more memory for each small text on screen. It draws a single style and
 requires `numberOfLines={1}`:
 
 ```tsx

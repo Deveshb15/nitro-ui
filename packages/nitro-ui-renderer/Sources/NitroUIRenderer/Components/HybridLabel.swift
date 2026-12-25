@@ -71,7 +71,8 @@ final class HybridLabel: HybridLabelSpec {
       content = newValue
       switch iosRenderer {
       case .label:
-        view.text = newValue
+        // Runs are shown instead of the text while they are set.
+        if runs == nil { view.text = newValue }
         needsTextUpdate = true
         layoutNode.markDirty()
       case .coreText:
@@ -99,6 +100,14 @@ final class HybridLabel: HybridLabelSpec {
   }
   var numberOfLines: Double = 0 { didSet { needsTextUpdate = true } }
   var ellipsizeMode: EllipsizeMode = .tail { didSet { needsTextUpdate = true } }
+  var textDecorationLine: TextDecorationLine = .none { didSet { needsTextUpdate = true } }
+  var runs: [TextRun]? {
+    didSet {
+      needsTextUpdate = true
+      // A deleted Text gets no further update, so release its press callbacks now.
+      if runs == nil { view.pressableRuns = [] }
+    }
+  }
   var lineCount: Double { Double(view.countLines()) }
 
   func afterUpdate() throws {
@@ -119,6 +128,9 @@ final class HybridLabel: HybridLabelSpec {
       guard lines == 1 else {
         throw RuntimeError("iosRenderer \"core-text\" draws a single line. Set numberOfLines to 1 or use the \"label\" renderer.")
       }
+      guard runs == nil && textDecorationLine == .none else {
+        throw RuntimeError("iosRenderer \"core-text\" draws a single style. Remove runs and textDecorationLine or use the \"label\" renderer.")
+      }
     }
 
     let resolvedFont: UIFont
@@ -138,17 +150,19 @@ final class HybridLabel: HybridLabelSpec {
         paragraph.minimumLineHeight = lineHeight
         paragraph.maximumLineHeight = lineHeight
       }
-      let attributes: [NSAttributedString.Key: Any] = [
+      var attributes: [NSAttributedString.Key: Any] = [
         .font: resolvedFont,
         .foregroundColor: textColor,
         .paragraphStyle: paragraph,
       ]
-      let attributedText = NSAttributedString(string: content ?? "", attributes: attributes)
+      Self.applyDecoration(textDecorationLine, to: &attributes)
+      let (attributedText, pressableRuns) = try styledText(attributes: attributes)
       view.font = resolvedFont
       view.textColor = textColor
       view.numberOfLines = lines
       view.lineBreakMode = paragraph.lineBreakMode
       view.attributedText = attributedText
+      view.pressableRuns = pressableRuns
       layoutNode.markDirty()
     case .coreText:
       let style = TextLine.Style(font: resolvedFont,
@@ -161,6 +175,40 @@ final class HybridLabel: HybridLabelSpec {
       showLine(style: style)
     }
     needsTextUpdate = false
+  }
+
+  /// The label's text with each run's own style on top of `attributes`, and the runs that can be tapped.
+  private func styledText(attributes: [NSAttributedString.Key: Any]) throws -> (NSAttributedString, [PressableRun]) {
+    guard let runs else {
+      return (NSAttributedString(string: content ?? "", attributes: attributes), [])
+    }
+    let styled = NSMutableAttributedString()
+    var pressableRuns: [PressableRun] = []
+    for run in runs {
+      var runAttributes = attributes
+      if let color = run.color {
+        runAttributes[.foregroundColor] = try UIColor(rgba: color)
+      }
+      if let weight = run.fontWeight, font == nil {
+        runAttributes[.font] = UIFont.systemFont(ofSize: fontSize, weight: weight.toUIFontWeight())
+      }
+      if let decoration = run.textDecorationLine {
+        Self.applyDecoration(decoration, to: &runAttributes)
+      }
+      let start = styled.length
+      styled.append(NSAttributedString(string: run.text, attributes: runAttributes))
+      if let onPress = run.onPress {
+        let range = NSRange(location: start, length: styled.length - start)
+        pressableRuns.append(PressableRun(range: range, text: run.text, onPress: onPress))
+      }
+    }
+    return (styled, pressableRuns)
+  }
+
+  private static func applyDecoration(_ decoration: TextDecorationLine, to attributes: inout [NSAttributedString.Key: Any]) {
+    let single = NSUnderlineStyle.single.rawValue
+    attributes[.underlineStyle] = decoration == .underline ? single : nil
+    attributes[.strikethroughStyle] = decoration == .strikethrough ? single : nil
   }
 
   /// Shows the downloaded font and lays the text out again, or reports why the font never arrived.

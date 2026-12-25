@@ -7,6 +7,7 @@ import type { Corner } from '../src/specs/Corner'
 import type { Frame } from '../src/specs/Frame'
 import type { Size } from '../src/specs/Size'
 import type { GestureRecognizer } from '../src/specs/Gestures/GestureRecognizer.nitro'
+import type { TextRun } from '../src/specs/Label.nitro'
 import type { ListItemDescriptor, ListView as NativeListView } from '../src/specs/ListView.nitro'
 
 // Fake native views for List tests. Importing this module replaces the native
@@ -94,6 +95,7 @@ class FakeView implements NativeView {
 }
 
 class FakeLabel extends FakeView {
+  runs?: TextRun[]
   constructor() { super('text') }
 }
 
@@ -273,4 +275,4 @@ function listView(): FakeListView {
 beforeEach(() => { created.length = 0 })
 
 
-export { FakeView, FakeListView, List, ListDataSource, Text, View, created, fakeView, listView, mount, texts }
+export { FakeLabel, FakeView, FakeListView, List, ListDataSource, Text, View, created, fakeView, listView, mount, texts }

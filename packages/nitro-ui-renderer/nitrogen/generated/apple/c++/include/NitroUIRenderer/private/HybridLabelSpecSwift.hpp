@@ -76,6 +76,10 @@ namespace margelo::nitro::renderer {
     void setEllipsizeMode(::NitroUIRenderer::EllipsizeMode ellipsizeMode);
     ::NitroUIRenderer::IOSTextRenderer getIosRenderer();
     double getLineCount();
+    ::NitroUIRenderer::TextDecorationLine getTextDecorationLine();
+    void setTextDecorationLine(::NitroUIRenderer::TextDecorationLine textDecorationLine);
+    swift::Optional<swift::Array<::NitroUIRenderer::TextRun>> getRuns();
+    void setRuns(const swift::Optional<swift::Array<::NitroUIRenderer::TextRun>>& runs);
     // Methods
     // Constructor
     static ::NitroUIRenderer::HybridLabelSpec_cxx constructor(const swift::Optional<::NitroUIRenderer::IOSTextRenderer>& iosRenderer);

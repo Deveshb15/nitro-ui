@@ -14,6 +14,20 @@ export type TextAlignment = 'start' | 'center' | 'end' | 'justify'
  * `label` supports every text property. `core-text` draws a single line and costs less to measure and draw.
  */
 export type IOSTextRenderer = 'label' | 'core-text'
+/** A line drawn under or through text. */
+export type TextDecorationLine = 'none' | 'underline' | 'strikethrough'
+
+/** A styled range of a label's text. Unset fields use the label's values. */
+export interface TextRun {
+  text: string
+  /** Text color as 0xRRGGBBAA. */
+  color?: number
+  /** System font weight. Ignored when the label uses a font asset. */
+  fontWeight?: FontWeight
+  textDecorationLine?: TextDecorationLine
+  /** Called when this run is tapped. */
+  onPress?: () => void
+}
 
 @Android({
   language: 'kotlin',
@@ -54,9 +68,10 @@ export declare class Label extends View {
   /** Truncation at the line limit. Defaults to tail. */
   ellipsizeMode: EllipsizeMode
   /**
-   * How iOS measures and draws the text, as passed to the constructor. `core-text` supports every other
-   * property on a single line, so it requires {@linkcode numberOfLines} to be 1. Android ignores it.
-   * @throws On the next update if `core-text` is combined with another {@linkcode numberOfLines}.
+   * How iOS measures and draws the text, as passed to the constructor. `core-text` draws a single
+   * line in one style, so it requires {@linkcode numberOfLines} to be 1 and doesn't support
+   * {@linkcode textDecorationLine} or {@linkcode runs}. Android ignores it.
+   * @throws On the next update if `core-text` is combined with a property it doesn't support.
    * @platform iOS
    */
   readonly iosRenderer: IOSTextRenderer
@@ -66,4 +81,8 @@ export declare class Label extends View {
    * and the count ignores padding.
    */
   readonly lineCount: number
+  /** A line drawn under or through the text. Defaults to none. */
+  textDecorationLine: TextDecorationLine
+  /** Styled runs shown in order. When set, they replace {@linkcode Label.text}. */
+  runs?: TextRun[]
 }

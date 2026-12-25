@@ -24,6 +24,8 @@ public protocol HybridLabelSpec_protocol: HybridLabelSpec_base, HybridObject, Hy
   var ellipsizeMode: EllipsizeMode { get set }
   var iosRenderer: IOSTextRenderer { get }
   var lineCount: Double { get }
+  var textDecorationLine: TextDecorationLine { get set }
+  var runs: [TextRun]? { get set }
 
   // Methods
 

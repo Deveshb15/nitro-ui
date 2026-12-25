@@ -66,6 +66,10 @@ function getHintKind(props: ReconcilerProps): HintKind | undefined {
     // The app chose a renderer for this Text.
     return undefined;
   }
+  if (props.textDecorationLine !== undefined || props.onPress !== undefined || !isPlainText(props.children)) {
+    // `core-text` doesn't take these.
+    return undefined;
+  }
   const lines = props.numberOfLines;
   if (lines === 1) {
     return "renderer";
@@ -75,6 +79,11 @@ function getHintKind(props: ReconcilerProps): HintKind | undefined {
   }
   // The app set a higher line limit, so it expects this text to wrap.
   return undefined;
+}
+
+function isPlainText(children: unknown): boolean {
+  if (Array.isArray(children)) return children.every((child) => typeof child === "string");
+  return children === undefined || typeof children === "string";
 }
 
 function getMessage(view: View, text: TrackedText): string | undefined {
