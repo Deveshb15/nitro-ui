@@ -179,6 +179,8 @@ class ModalSheet : BottomSheetDialogFragment() {
     val dialog = dialog as BottomSheetDialog?
     if (view?.isLaidOut == true) dialog?.behavior?.let(::keepClosing)
     // Material never finishes the animation of a sheet that hasn't been laid out yet.
+    // TODO: Always close with the animation once Material releases a fix for
+    // https://github.com/material-components/material-components-android/issues/5111
     else dialog?.dismissWithAnimation = false
     dismissAllowingStateLoss()
   }
@@ -190,6 +192,8 @@ class ModalSheet : BottomSheetDialogFragment() {
       object : BottomSheetBehavior.BottomSheetCallback() {
         override fun onStateChanged(bottomSheet: View, newState: Int) {
           // Material still puts the sheet back when a scroll inside it ends during the animation.
+          // TODO: Remove this callback once Material releases a fix for
+          // https://github.com/material-components/material-components-android/issues/5112
           val rests = newState == BottomSheetBehavior.STATE_EXPANDED ||
             newState == BottomSheetBehavior.STATE_HALF_EXPANDED ||
             newState == BottomSheetBehavior.STATE_COLLAPSED
