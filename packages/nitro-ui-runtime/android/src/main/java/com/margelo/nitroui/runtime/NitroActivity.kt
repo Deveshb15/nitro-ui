@@ -13,6 +13,7 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider
+import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.OTAAssetRegistry
 
@@ -55,8 +56,10 @@ open class NitroActivity : AppCompatActivity() {
       val window = session.window
       if (window == null) start()
       else {
-        window.makeKeyAndVisible()
-        session.runtime?.setActive(true)
+        restoreWindow(
+          activateDispatcher = checkNotNull(session.runtime)::activateDispatcher,
+          showWindow = window::makeKeyAndVisible,
+        )
       }
     }
   }
@@ -112,7 +115,7 @@ open class NitroActivity : AppCompatActivity() {
       return
     }
     lifecycle.removeObserver(reloadOnStart)
-    session.runtime?.setActive(false)
+    session.runtime?.deactivate()
     OTAAssetRegistry.clearCaches()
     for (fragment in supportFragmentManager.fragments) {
       val transaction = supportFragmentManager.beginTransaction()
@@ -129,7 +132,7 @@ open class NitroActivity : AppCompatActivity() {
   }
 
   override fun onDestroy() {
-    session.runtime?.setActive(false)
+    session.runtime?.deactivate()
     super.onDestroy()
     AndroidHost.detach(this, isChangingConfigurations)
   }
@@ -152,4 +155,12 @@ open class NitroActivity : AppCompatActivity() {
         OTABootCoordinator.provider = value
       }
   }
+}
+
+internal inline fun restoreWindow(activateDispatcher: () -> Unit, showWindow: () -> Unit) {
+  activateDispatcher()
+  // Attaching a visible image can call its JS loader synchronously.
+  showWindow()
+  // Foreground listeners read safe area insets from the attached root.
+  RuntimeResources.setActive(true)
 }

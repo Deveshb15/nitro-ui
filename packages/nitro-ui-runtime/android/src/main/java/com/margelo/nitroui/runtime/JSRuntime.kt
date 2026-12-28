@@ -35,11 +35,17 @@ class JSRuntime(context: Context) : AutoCloseable {
     return evaluateAssetNative(assets, name, sourceURL)
   }
 
-  internal fun setActive(active: Boolean) {
+  internal fun activateDispatcher() {
+    checkMainThread()
+    check(mHybridData.isValid) { "The JavaScript runtime is closed." }
+    setActiveNative(true)
+  }
+
+  internal fun deactivate() {
     checkMainThread()
     if (mHybridData.isValid) {
-      setActiveNative(active)
-      RuntimeResources.setActive(active)
+      setActiveNative(false)
+      RuntimeResources.setActive(false)
     }
   }
 
