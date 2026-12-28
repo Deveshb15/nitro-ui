@@ -8,5 +8,5 @@ globalThis.requestAnimationFrame = (callback) => {
   return animationFrameScheduler.requestAnimationFrame(callback)
 }
 globalThis.cancelAnimationFrame = (handle) => {
-  if (handle !== undefined) animationFrameScheduler.cancelAnimationFrame(handle)
+  if (handle != null) animationFrameScheduler.cancelAnimationFrame(handle)
 }

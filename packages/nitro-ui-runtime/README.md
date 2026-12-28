@@ -21,8 +21,8 @@ The declarations describe the APIs currently installed by the runtime:
 - `fetch(url, options?)` accepts a string or URL, request headers and an HTTP method with a text, binary, URL-encoded, or multipart body. See the [networking package](../nitro-networking/README.md#fetch) for supported inputs. `response.headers.get(name)` looks up headers case-insensitively. Clone an unread response to consume it independently. Each response reads its body once through `json()`, `text()` or `arrayBuffer()`. The clones share the lazy native byte storage.
 - Pass an `AbortSignal` from the runtime, a browser, or a compatible polyfill to `fetch(url, { signal })`. Aborting rejects pending fetches and body reads with the signal’s reason, including reads on response clones. If a Blob is still preparing, aborting prevents the upload. Use `AbortSignal.timeout(ms)` to set a deadline.
 - `Headers` accepts an existing `Headers`, a polyfill with `get` and `forEach`, a string record or name/value pairs. You can set, append, delete and iterate request headers. Response headers are read-only. Use `response.headers.getSetCookie()` to read individual cookies.
-- `setTimeout` and `setInterval` with a callback and an optional delay in milliseconds (0 when omitted), returning numeric IDs; `clearTimeout` and `clearInterval` accept those IDs and ignore `undefined`.
-- `requestAnimationFrame`, `cancelAnimationFrame`, and `queueMicrotask`.
+- `setTimeout` and `setInterval` with a callback and an optional delay in milliseconds (0 when omitted), returning numeric IDs; `clearTimeout` and `clearInterval` accept those IDs and ignore `null` and `undefined`.
+- `requestAnimationFrame`, `cancelAnimationFrame` (which ignores `null` and `undefined`), and `queueMicrotask`.
 
 Do not add `DOM`, `@types/node`, or `@types/bun` to the application's environment: they advertise APIs that Hermes does not provide. Importing the runtime does not remove declarations loaded by other dependencies. Run `bun run typecheck` from the repository root to check the app and runtime packages.
 

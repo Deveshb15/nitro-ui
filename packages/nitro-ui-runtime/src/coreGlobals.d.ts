@@ -14,12 +14,12 @@ declare global {
 
   /** Schedules a callback after the given delay in milliseconds, or 0 when omitted. Returns a numeric timer ID. */
   var setTimeout: (callback: () => void, ms?: number) => number
-  /** Cancels a timeout or interval by its numeric ID. `undefined` is ignored. */
-  var clearTimeout: (timeoutId: number | undefined) => void
+  /** Cancels a timeout or interval by its numeric ID. `null` and `undefined` are ignored. */
+  var clearTimeout: (timeoutId: number | null | undefined) => void
   /** Schedules a repeating callback with the given delay in milliseconds, or 0 when omitted. */
   var setInterval: (callback: () => void, ms?: number) => number
-  /** Cancels an interval or timeout by its numeric ID. `undefined` is ignored. */
-  var clearInterval: (intervalId: number | undefined) => void
+  /** Cancels an interval or timeout by its numeric ID. `null` and `undefined` are ignored. */
+  var clearInterval: (intervalId: number | null | undefined) => void
 
   /** Writes formatted values to the native system log. */
   var console: {
