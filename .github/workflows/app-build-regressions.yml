@@ -1,0 +1,32 @@
+name: Example build regressions
+
+on:
+  workflow_run:
+    workflows: [Example app]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: write
+
+jobs:
+  compare:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/app.yml' &&
+      github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    concurrency: build-times-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+    steps:
+      # Only run the default branch's code. Timings come directly from the Actions API.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Report slower example builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/app-build-times.py --comment >> "$GITHUB_STEP_SUMMARY"

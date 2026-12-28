@@ -56,6 +56,12 @@ Release builds compile React and the renderer to native code with Static Hermes.
 
 When a change needs Android functional tests, the example app workflow uploads the debug APK and its metadata as a GitHub Actions artifact for one day. The ADC job downloads it by ID, so retrying the tests uses the APK from the successful build. Fork pull requests and Dependabot runs skip ADC because it requires the `ADC_API_KEY` secret.
 
+## Example app build times
+
+The [Example app workflow](.github/workflows/app.yml) summary shows the Android and iOS Debug build steps alongside successful builds from the last ten pushes to `main`. A dash means the step did not finish successfully or did not run. Times include CLI preparation and vary with runner load and cache hits. To see the recent history locally, sign in with `gh` and run `python3 .github/scripts/app-build-times.py`.
+
+After a PR build, the [regression workflow](.github/workflows/app-build-regressions.yml) compares each successful step with the median of the last ten successful `main` builds for that platform before the PR run started. It skips platforms with fewer than ten samples. If a build takes at least 20% and 60 seconds longer, the workflow posts one informational PR comment. Later comparisons update that comment, including when the slowdown clears. This check does not block merging or run additional builds.
+
 ## Contributing performance coverage
 
 When adding a runtime feature or changing one that lacks performance coverage, include a Release Harness scenario in the PR. Exercise the same public operation with a fixed amount of work on both revisions. For a new API with no comparable operation on the base revision, calibrate the workload with two builds of the introducing revision to establish a baseline for future PRs.

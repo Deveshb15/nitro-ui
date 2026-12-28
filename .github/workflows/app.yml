@@ -221,3 +221,23 @@ jobs:
           command: |
             cd 'apps/example'
             bun run test:android --skip-build --device "$ANDROID_SERIAL"
+
+  build-times:
+    name: Example build times
+    needs: [ios, android]
+    if: ${{ !cancelled() && (needs.ios.result != 'skipped' || needs.android.result != 'skipped') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 2
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Compare Debug build steps with recent main runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/app-build-times.py >> "$GITHUB_STEP_SUMMARY"
