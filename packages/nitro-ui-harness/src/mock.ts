@@ -144,5 +144,6 @@ export function spyOn(object: object, key: PropertyKey): Mock {
 
 /** Restores every spy. The runner calls it after each test. */
 export function restoreAllMocks(): void {
-  for (const spy of spies.splice(0)) spy.mockRestore()
+  // Newest first, so a spy on a spy puts back the earlier spy, which then puts back the original.
+  for (const spy of spies.splice(0).reverse()) spy.mockRestore()
 }
