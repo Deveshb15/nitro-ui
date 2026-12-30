@@ -83,18 +83,14 @@ final class HybridListView: HybridListViewSpec {
     }
     control.bounds.origin.y = -offset
     control.tintColor = try tint.map(UIColor.init(rgba:))
-    if refreshing && control.isRefreshing == false {
-      control.beginRefreshing()
-    } else if refreshing == false && control.isRefreshing {
-      control.endRefreshing()
-    }
+    list.isRefreshing = refreshing
   }
 
   func clearRefreshControl() throws {
     onRefresh = nil
     let list = view.collectionView
-    guard let control = list.refreshControl else { return }
-    control.endRefreshing()
+    guard list.refreshControl != nil else { return }
+    list.isRefreshing = false
     list.refreshControl = nil
     list.alwaysBounceVertical = false
   }

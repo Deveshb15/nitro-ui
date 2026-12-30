@@ -50,6 +50,33 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
     return flowLayout.scrollDirection == .horizontal
   }
 
+  /// Whether the refresh indicator should show. A pull starts the indicator without setting this.
+  var isRefreshing = false {
+    didSet { updateRefreshIndicator() }
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if isRefreshing { updateRefreshIndicator() }
+  }
+
+  private func updateRefreshIndicator() {
+    guard let refreshControl else { return }
+    if isRefreshing == false {
+      if refreshControl.isRefreshing { refreshControl.endRefreshing() }
+      return
+    }
+    // UIKit makes room for the indicator only in a window.
+    guard window != nil, refreshControl.isRefreshing == false else { return }
+    let isAtTop = contentOffset.y <= -adjustedContentInset.top
+    refreshControl.beginRefreshing()
+    // The room is above the first row, and only a pull scrolls it into view. Don't move a list that is scrolled down
+    // or under the user's finger.
+    if isAtTop && isTracking == false {
+      setContentOffset(CGPoint(x: contentOffset.x, y: -adjustedContentInset.top), animated: bounds.isEmpty == false)
+    }
+  }
+
   /// UIKit is laying out the list, or a row is rendering. A row renders through a synchronous JS
   /// call, and the runtime drains microtasks when that call returns, so a queued list update can
   /// run here. Applying a snapshot now would change the rows UIKit is placing.
@@ -121,7 +148,11 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
     }
     let maximum = max(0, extent)
     let nonnegative = max(0, desired)
-    let offset = min(maximum, nonnegative)
+    var offset = min(maximum, nonnegative)
+    if offset == 0, isHorizontal == false, refreshControl?.isRefreshing == true {
+      // The top of the list is the refresh indicator.
+      offset = -adjustedContentInset.top
+    }
     let previous = isHorizontal ? contentOffset.x : contentOffset.y
     let difference = abs(offset - previous)
     guard difference >= 1 / traitCollection.displayScale else { return }
