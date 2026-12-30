@@ -9,7 +9,9 @@ import com.margelo.nitro.core.ErrorSource
 import com.margelo.nitro.core.GlobalErrorHandler
 import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.navigation.ShadowLayoutNode
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
+import java.util.WeakHashMap
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -119,6 +121,36 @@ class LabelFontTest {
     assertNotEquals(Typeface.DEFAULT, waiting.typeface)
     assertSame(Typeface.DEFAULT, failing.typeface)
     assertEquals(1, ShadowGlobalErrorHandler.errors.size)
+  }
+
+  private fun waitingLabels(name: String): WeakHashMap<*, *> {
+    val waiting: Map<String, WeakHashMap<*, *>> = ReflectionHelpers.getField(AssetFonts, "waiting")
+    return waiting.getValue(name)
+  }
+
+  @Test
+  fun showsTheRegisteredFontInTheOnlyWaitingLabel() {
+    val name = expectedFont()
+    val label = label(name)
+    assertEquals(1, waitingLabels(name).size)
+
+    register(name)
+    assertNotEquals(Typeface.DEFAULT, label.typeface)
+  }
+
+  @Test
+  fun registersAFontWhoseOnlyWaitingLabelWasCollected() {
+    val name = expectedFont()
+    val label = label(name)
+    val labels = waitingLabels(name)
+    // The map's entry is the weak reference. Clearing it leaves the map as the garbage collector does before the
+    // map drops the entry: its size is still one, but it has no key.
+    (labels.entries.single() as Reference<*>).clear()
+    assertEquals(1, labels.size)
+
+    register(name)
+    assertEquals(true, AssetFonts.hasFont(name))
+    assertSame(Typeface.DEFAULT, label.typeface)
   }
 
   @Test
