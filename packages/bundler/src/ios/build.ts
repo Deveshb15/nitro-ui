@@ -59,7 +59,11 @@ export async function buildIOS(root: string, ios: IOSProject, signal: AbortSigna
 /** Returns the last Debug build for a booted iPhone simulator without building. */
 export async function lastIOSBuild(root: string, ios: IOSProject, signal: AbortSignal): Promise<IOSBuild> {
   const app = appPath(root, ios.scheme)
-  if (existsSync(app) === false) throw new Error('No iOS build yet. Press i to build and open the app first.')
+  if (existsSync(app) === false) {
+    throw new Error(`No iOS simulator build found.
+Press i (without shift) to build the app and open it in a simulator.
+To run it on an iPhone for the first time, open ${ios.project} in Xcode.`)
+  }
   const device = await bootIPhone(signal)
   return { udid: device.udid, app }
 }

@@ -40,8 +40,8 @@ ${logo()}
 
   ${orange('›')} NitroUI waiting on ${devServerURL}
 
-  i        Build and open iOS
-  shift+i  Open iOS without building
+  i        Build and open the iOS simulator
+  shift+i  Reopen the last iOS simulator build
   a        Build and open Android
   shift+a  Open Android without building
   r        Reload apps
@@ -83,7 +83,9 @@ ${logo()}
       else if (text === 'a') await buildAndOpenAndroid(root, controller.signal)
       else await openAndroid(root, controller.signal)
     } catch (error) {
-      if (controller.signal.aborted === false) console.error(error)
+      if (controller.signal.aborted === true) return
+      // A plain Error is a message for the user. Other types, such as a SyntaxError, are bugs and keep their stack.
+      console.error(error instanceof Error && error.name === 'Error' ? error.message : error)
     } finally {
       building = false
     }

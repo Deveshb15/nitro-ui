@@ -8,7 +8,7 @@ cd MyApp
 bun run start
 ```
 
-`bun run start` starts the dev server that Debug builds load JavaScript from. Press `i` or `a` in it to build and open the app on iOS or Android, or `shift+i` or `shift+a` to open the last build without building. To build without the dev server:
+`bun run start` starts the dev server that Debug builds load JavaScript from. Press `i` or `a` in it to build the app and open it in an iOS simulator or on Android, or `shift+i` or `shift+a` to reopen the installed app without building. To build without the dev server:
 
 ```sh
 bun run ios --device <simulator-or-iPhone-UDID>

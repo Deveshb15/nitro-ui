@@ -33,7 +33,7 @@ jobs:
       - run: git submodule update --init --depth 1 packages/nitro-hermes/hermes
       - name: Test the dev server and client
         working-directory: packages/bundler
-        run: bun test tests/devServer.test.ts tests/client.test.ts
+        run: bun test tests/devServer.test.ts tests/client.test.ts test/iosBuild.test.ts
       - name: Test the CLI
         working-directory: packages/nitro-ui-cli
         run: bun test

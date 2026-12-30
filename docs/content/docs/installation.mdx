@@ -23,16 +23,35 @@ bunx create-nitro-ui@latest FieldNotes
 cd FieldNotes
 ```
 
-## Run on iOS
+## Start the dev server
 
-Open Simulator and boot a device. List the running simulators, then pass the UDID from the matching row to the CLI.
+Debug builds load their JavaScript from the dev server. Start it in the app directory and keep it running.
 
 ```sh
-xcrun simctl list devices booted
-bun run ios --device <simulator-UDID>
+bun run start
 ```
 
-You can also open `ios/NitroUI.xcodeproj` in Xcode, select the simulator, and press Run.
+## Run on iOS
+
+### In a simulator
+
+Press `i` in the dev server. It builds the app and opens it in an iPhone simulator, and boots one if none is running.
+
+To choose the simulator yourself, boot it and select it from the list in another terminal.
+
+```sh
+bun run ios --list-devices
+```
+
+### On an iPhone
+
+For the first run, connect the iPhone and open `ios/NitroUI.xcodeproj` in Xcode. Select the NitroUI target and choose your team under **Signing & Capabilities**. Then select the iPhone as the run destination and press Run. When the app opens, choose your dev server from its list.
+
+After that, you can also select the iPhone from the command line.
+
+```sh
+bun run ios --list-devices
+```
 
 ## Run on Android
 
@@ -47,4 +66,4 @@ To build in Android Studio, open the generated `android/` directory. Both platfo
 
 ## Fast Refresh
 
-Run `bun run start` from the app directory. Press `i` or `a` to build and open the app on iOS or Android. Keep the server running and save `src/App.tsx` to see your edit. Shift+I and Shift+A reopen the last build.
+With the dev server running, save `src/App.tsx` to see your edit. Press `i` or `a` in the dev server to build the app and open it in an iOS simulator or on Android. Shift+I and Shift+A reopen the installed app without building it.
