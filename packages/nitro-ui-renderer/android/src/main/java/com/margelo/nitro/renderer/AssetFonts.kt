@@ -64,7 +64,8 @@ internal object AssetFonts {
   private fun updateWaitingLabels(name: String) {
     val labels = waiting.remove(name) ?: return
     // One label's error must not keep the others on the system font.
-    for (label in labels.keys.toList()) {
+    val current = buildList { for (label in labels.keys) add(label) }
+    for (label in current) {
       try {
         label.fontSettled()
       } catch (error: Throwable) {
