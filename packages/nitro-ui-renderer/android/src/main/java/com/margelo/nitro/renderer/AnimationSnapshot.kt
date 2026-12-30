@@ -28,7 +28,7 @@ internal data class AnimationSnapshot(
     if (scaleX != end.scaleX) view.scaleX = interpolate(scaleX, end.scaleX, fraction)
     if (scaleY != end.scaleY) view.scaleY = interpolate(scaleY, end.scaleY, fraction)
     if (rotation != end.rotation) view.rotation = interpolate(rotation, end.rotation, fraction)
-    if (frame != end.frame) {
+    if (frame != end.frame && !state.waitsForWindow) {
       val density = state.density
       val x = interpolate(frame.x, end.frame.x, fraction)
       val y = interpolate(frame.y, end.frame.y, fraction)

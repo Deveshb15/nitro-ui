@@ -573,7 +573,7 @@ private constructor(
     override fun constructor(): HybridNavigationStack {
       val content = FragmentContainerView(AndroidHost.context)
       content.id = View.generateViewId()
-      return HybridNavigationStack(content, ViewState(content))
+      return HybridNavigationStack(content, ViewState(content, laysOutDetached = true))
     }
   }
 }

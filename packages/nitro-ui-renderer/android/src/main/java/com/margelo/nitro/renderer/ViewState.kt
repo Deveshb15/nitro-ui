@@ -20,9 +20,14 @@ import com.margelo.nitro.core.callOnUI
 import java.lang.ref.WeakReference
 import kotlin.math.roundToInt
 
+/**
+ * @param laysOutDetached Whether [view] can be measured and laid out before it's attached to a window. A native
+ *   container waits for the window by default, because some build their children when they're attached.
+ */
 class ViewState(
   val view: View,
-  measure: LayoutNode.Measure? = null,
+  private val measure: LayoutNode.Measure? = null,
+  private val laysOutDetached: Boolean = view !is ViewGroup || view is GestureHost,
 ) :
   ViewOperations, ActivityAttachment {
   internal lateinit var owner: HybridViewSpec
@@ -72,6 +77,12 @@ class ViewState(
    * `View.isLaidOut` starts over each time the view is attached to a window.
    */
   internal var wasLaidOut = false
+
+  /** Whether the renderer may not lay out the view yet. It gets its frame once it's attached to a window. */
+  internal val waitsForWindow: Boolean get() = !laysOutDetached && !view.isAttachedToWindow
+
+  /** Whether the view has not been laid out since it was attached, so its bounds can be older than its frame. */
+  internal val hasPendingFrame: Boolean get() = !laysOutDetached && !view.isLaidOut
   private var hasPostedLayoutPass = false
   private var gestures: GestureDispatcher? = null
   private var sizeListeners: SizeListeners? = null
@@ -81,6 +92,19 @@ class ViewState(
     this.owner = owner
     view.tag = this
     showBackground(background)
+    if (laysOutDetached) return
+    view.addOnAttachStateChangeListener(
+      object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) {
+          // The view's children are attached after this, so the traversal that follows lays it out.
+          v.requestLayout()
+          // Its size was measured before it had its children.
+          if (measure != null && !wasLaidOut) invalidateLayout()
+        }
+
+        override fun onViewDetachedFromWindow(v: View) = Unit
+      }
+    )
   }
 
   /**
@@ -322,6 +346,7 @@ class ViewState(
 
   override fun getFrame(): Frame {
     val scale = density.toDouble()
+    if (hasPendingFrame) return Frame(pixelLeft / scale, pixelTop / scale, pixelWidth / scale, pixelHeight / scale)
     return Frame(view.left / scale, view.top / scale, view.width / scale, view.height / scale)
   }
 
@@ -362,7 +387,9 @@ class ViewState(
     val matrix = windowMatrix
     view.getMatrixToWindow(matrix)
     val rect = windowRect
-    rect.set(0f, 0f, view.width.toFloat(), view.height.toFloat())
+    val width = if (hasPendingFrame) pixelWidth else view.width
+    val height = if (hasPendingFrame) pixelHeight else view.height
+    rect.set(0f, 0f, width.toFloat(), height.toFloat())
     matrix.mapRect(rect)
     val scale = density.toDouble()
     return Frame(rect.left / scale, rect.top / scale, rect.width() / scale, rect.height() / scale)
@@ -389,6 +416,8 @@ class ViewState(
     val measuredSizeChanged = view.measuredWidth != width || view.measuredHeight != height
     val layoutRequested = view.isLayoutRequested
     if (!boundsChanged && !measuredSizeChanged && !layoutRequested && view.isLaidOut) return
+    // DatePicker builds its calendar when it's attached, and crashes in a layout before that.
+    if (waitsForWindow) return
 
     val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
     val heightSpec = View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
@@ -575,9 +604,10 @@ internal fun View.getMatrixToWindow(matrix: Matrix) {
   var current: View = this
   while (true) {
     matrix.postConcat(current.matrix)
-    val left = current.left.toFloat()
-    val top = current.top.toFloat()
-    matrix.postTranslate(left, top)
+    val pending = (current.tag as? ViewState)?.takeIf { it.hasPendingFrame }
+    val left = pending?.pixelLeft ?: current.left
+    val top = pending?.pixelTop ?: current.top
+    matrix.postTranslate(left.toFloat(), top.toFloat())
     val parent = current.parent as? View ?: break
     val scrollX = parent.scrollX.toFloat()
     val scrollY = parent.scrollY.toFloat()

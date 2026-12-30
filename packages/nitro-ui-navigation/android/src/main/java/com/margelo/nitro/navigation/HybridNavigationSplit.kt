@@ -425,7 +425,7 @@ private constructor(
         val layout = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         root.addView(column.view, layout)
       }
-      val state = ViewState(root)
+      val state = ViewState(root, laysOutDetached = true)
       return HybridNavigationSplit(root, sidebar, detail, inspector, state)
     }
   }

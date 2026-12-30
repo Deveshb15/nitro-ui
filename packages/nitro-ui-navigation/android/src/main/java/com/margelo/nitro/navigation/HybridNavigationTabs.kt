@@ -307,7 +307,7 @@ private constructor(
       val barLayout =
         LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
       root.addView(bar, barLayout)
-      val state = ViewState(root)
+      val state = ViewState(root, laysOutDetached = true)
       return HybridNavigationTabs(root, content, bar, state)
     }
 

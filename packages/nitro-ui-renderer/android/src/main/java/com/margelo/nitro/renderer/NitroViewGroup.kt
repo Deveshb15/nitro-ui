@@ -149,6 +149,7 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
+      if (state.waitsForWindow) continue
       val widthSpec = MeasureSpec.makeMeasureSpec(state.pixelWidth, MeasureSpec.EXACTLY)
       val heightSpec = MeasureSpec.makeMeasureSpec(state.pixelHeight, MeasureSpec.EXACTLY)
       child.measure(widthSpec, heightSpec)
@@ -163,6 +164,7 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
+      if (state.waitsForWindow) continue
       val x = state.pixelLeft
       val y = state.pixelTop
       // Laying out a child clears its layout request. A new child gets its own frame next. A group that was laid
