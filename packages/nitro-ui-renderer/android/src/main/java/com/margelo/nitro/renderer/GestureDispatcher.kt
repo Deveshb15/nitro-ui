@@ -2,6 +2,9 @@ package com.margelo.nitro.renderer
 
 import android.view.MotionEvent
 import android.view.View
+import android.widget.EditText
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.ErrorSource
 import com.margelo.nitro.core.UncaughtErrorReporter
@@ -55,21 +58,41 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
         it is HybridTapGestureRecognizer ||
           it is HybridLongPressGestureRecognizer && it.minimumPressDuration == 0.0
       }
-    if (clickable) view.setOnClickListener { for (handler in handlers) handler.onClick(host.owner) }
     val longClickable = handlers.any { it is HybridLongPressGestureRecognizer }
-    if (longClickable)
-      view.setOnLongClickListener {
-        var handled = false
-        for (handler in handlers) handled = handler.onLongClick(host.owner) || handled
-        handled
-      }
+    if (view is EditText) {
+      // An input also turns touches into clicks, which would run the gestures twice. So only accessibility clicks do.
+      if (clickable) onAccessibilityAction(AccessibilityActionCompat.ACTION_CLICK) { click() }
+      if (longClickable) onAccessibilityAction(AccessibilityActionCompat.ACTION_LONG_CLICK) { longClick() }
+    } else {
+      if (clickable) view.setOnClickListener { click() }
+      if (longClickable) view.setOnLongClickListener { longClick() }
+    }
     view.addOnAttachStateChangeListener(this)
+  }
+
+  private fun click() {
+    for (handler in handlers) handler.onClick(host.owner)
+  }
+
+  private fun longClick(): Boolean {
+    var handled = false
+    for (handler in handlers) handled = handler.onLongClick(host.owner) || handled
+    return handled
+  }
+
+  private fun onAccessibilityAction(action: AccessibilityActionCompat, run: () -> Unit) {
+    ViewCompat.replaceAccessibilityAction(view, action, null) { _, _ ->
+      if (view.isEnabled) run()
+      // The input handles the action too.
+      false
+    }
   }
 
   override fun onTouch(v: View, event: MotionEvent): Boolean {
     if (!v.isEnabled) return false
     onDispatched(event)
-    return true
+    // An input also takes the touch itself, to focus and to move its cursor.
+    return v !is EditText
   }
 
   /** An event reached the view through normal dispatch. */
@@ -139,10 +162,15 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
     leaveTouch()
     cancelGestures()
     if (view is GestureHost) view.observeTouch = null else view.setOnTouchListener(null)
-    view.setOnClickListener(null)
-    view.setOnLongClickListener(null)
-    view.isClickable = false
-    view.isLongClickable = false
+    if (view is EditText) {
+      ViewCompat.removeAccessibilityAction(view, AccessibilityActionCompat.ACTION_CLICK.id)
+      ViewCompat.removeAccessibilityAction(view, AccessibilityActionCompat.ACTION_LONG_CLICK.id)
+    } else {
+      view.setOnClickListener(null)
+      view.setOnLongClickListener(null)
+      view.isClickable = false
+      view.isLongClickable = false
+    }
     view.removeOnAttachStateChangeListener(this)
   }
 }

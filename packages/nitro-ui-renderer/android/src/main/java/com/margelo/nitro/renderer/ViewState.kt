@@ -503,7 +503,7 @@ class ViewState(
 
   override fun setGestureRecognizers(gestureRecognizers: Array<HybridGestureRecognizerSpec>?) {
     gestures?.detach()
-    // A dispatcher consumes every touch, so with no recognizers the touch must reach the parent.
+    // A dispatcher takes the touches of most views, so with no recognizers they must reach the parent.
     gestures = gestureRecognizers?.takeIf { it.isNotEmpty() }?.let { GestureDispatcher(this, it) }
   }
 
